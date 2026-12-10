@@ -41,7 +41,7 @@
     "@radix-ui/react-switch": "^1.4.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/otel": "^2.3.0",
-    "ai": "^7.0.189",
+    "ai": "^7.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "commander": "^15.1.0",
