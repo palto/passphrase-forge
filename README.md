@@ -18,7 +18,7 @@ A secure and memorable passphrase generator that uses words from the official Ko
 
 ### Prerequisites
 
-- Node.js 24+
+- Node.js 26
 - npm
 - Vercel CLI ([installation instructions](https://vercel.com/docs/cli))
 

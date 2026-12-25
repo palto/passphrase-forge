@@ -8,7 +8,7 @@ updates:
     cooldown:
       default-days: 2
     ignore:
-      # Keep @types/node on the current LTS major (Node 24). Odd-numbered
+      # Keep @types/node on the current LTS major (Node 26). Odd-numbered
       # versions (25.x, 27.x, …) are not LTS — upgrade manually when moving
       # to the next even-numbered LTS.
       - dependency-name: "@types/node"
