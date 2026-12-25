@@ -6,9 +6,7 @@ updates:
       interval: daily
     open-pull-requests-limit: 10
     cooldown:
-      semver-patch-days: 5
-      semver-minor-days: 7
-      semver-major-days: 14
+      default-days: 2
     ignore:
       # Keep @types/node on the current LTS major (Node 24). Odd-numbered
       # versions (25.x, 27.x, …) are not LTS — upgrade manually when moving
@@ -26,7 +24,7 @@ updates:
       interval: daily
     open-pull-requests-limit: 5
     cooldown:
-      default-days: 7
+      default-days: 2
     groups:
       github-actions-all:
         patterns:
