@@ -32,5 +32,10 @@
       "stripUmlauts": "Poista ääkköset",
       "characters": "{count} merkkiä"
     }
+  },
+  "Admin": {
+    "title": "Ylläpito",
+    "placeholder": "Salasanojen luonnin hallinta tulee tähän.",
+    "signOut": "Kirjaudu ulos"
   }
 }

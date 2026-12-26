@@ -32,5 +32,10 @@
       "stripUmlauts": "Strip umlauts",
       "characters": "{count} characters"
     }
+  },
+  "Admin": {
+    "title": "Admin",
+    "placeholder": "Password generation management will be here.",
+    "signOut": "Sign out"
   }
 }
