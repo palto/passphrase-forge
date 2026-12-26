@@ -13,6 +13,9 @@ vi.mock("@vercel/global-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@vercel/global-config")>()),
   get: vi.fn(),
 }));
+vi.mock("@vercel/oidc", () => ({
+  getVercelOidcToken: async () => "deployment-token",
+}));
 vi.mock("@vercel/blob", () => ({
   get: vi.fn(),
   list: vi.fn(),
@@ -71,17 +74,23 @@ describe("word list versions", () => {
       "GLOBAL_CONFIG",
       "https://global-config.vercel.com/ecfg_1?token=x",
     );
-    vi.stubEnv("VERCEL_ACCESS_TOKEN", "secret");
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(Response.json({}));
+      .mockResolvedValueOnce(Response.json({ access_token: "short-lived" }))
+      .mockResolvedValueOnce(Response.json({}));
     vi.stubGlobal("fetch", fetchMock);
 
     await setActiveVersion("v1");
 
-    const [url, init] = fetchMock.mock.calls[0];
+    const [[tokenUrl, tokenInit], [url, init]] = fetchMock.mock.calls;
+    expect(tokenUrl).toBe("https://api.vercel.com/login/oauth/token");
+    expect((tokenInit?.body as URLSearchParams).get("subject_token")).toBe(
+      "deployment-token",
+    );
     expect(url).toBe("https://api.vercel.com/v1/global-config/ecfg_1/items");
-    expect(init?.headers).toMatchObject({ Authorization: "Bearer secret" });
+    expect(init?.headers).toMatchObject({
+      Authorization: "Bearer short-lived",
+    });
     expect(JSON.parse(init?.body as string)).toEqual({
       items: [
         {
