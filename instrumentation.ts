@@ -7,23 +7,34 @@ export async function register() {
     process.env.VERCEL_ENV === "preview" &&
     process.env.NEXT_RUNTIME === "nodejs"
   ) {
-    const { isVersionStoreConfigured } =
-      await import("@/app/passphrase/word-list-versions");
-    const configured = isVersionStoreConfigured();
-    let outcome = "not tried";
-    if (configured) {
-      try {
-        const { list } = await import("@vercel/blob");
-        const current = new URL(process.env.NEXT_PUBLIC_WORD_LIST_URL ?? "");
-        const prefix = decodeURIComponent(current.pathname.slice(1));
-        const { blobs } = await list({ prefix, limit: 1 });
-        outcome = blobs.some(({ url }) => new URL(url).host === current.host)
-          ? "same store as the current list"
-          : "different store than the current list";
-      } catch (error) {
-        outcome = `failed: ${error instanceof Error ? error.name : "unknown"}`;
+    const store = await import("@/app/passphrase/word-list-versions");
+    const { del, get, list } = await import("@vercel/blob");
+    const created: string[] = [];
+    const steps: string[] = [];
+    try {
+      const id = await store.saveVersion("claude test ä.txt", ["testi", "yö"]);
+      created.push(id);
+      steps.push("saved");
+      const { text } = await store.readVersion(id);
+      steps.push(text === "testi\nyö" ? "read back" : "READ DIFFERS");
+      const listed = (await store.listVersions()).some((v) => v.id === id);
+      steps.push(listed ? "listed" : "NOT LISTED");
+      await store.setActiveVersion(id);
+      const { blobs } = await list({ prefix: "word-lists/preview/active/" });
+      for (const { pathname } of blobs) {
+        const marker = await get(pathname, { access: "public" });
+        const content = await new Response(marker?.stream).json();
+        if (content.id === id) created.push(pathname);
       }
+      steps.push(created.length === 2 ? "chosen" : "MARKER NOT FOUND");
+    } catch (error) {
+      steps.push(`FAILED ${error instanceof Error ? error.name : "unknown"}`);
     }
-    console.log(`blob-check configured=${configured} read=${outcome}`);
+    // Only the files created above
+    if (created.length) await del(created);
+    const left = (await list({ prefix: "word-lists/" })).blobs.length;
+    console.log(
+      `blob-check ${steps.join(", ")}; removed ${created.length}, left ${left}`,
+    );
   }
 }
