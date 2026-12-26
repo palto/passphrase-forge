@@ -94,77 +94,11 @@ The system uses two key extension points:
 
 ### Git Commit Guidelines
 
-> **IMPORTANT:** Only create commits when the developer explicitly requests it. The developer is in charge and needs to validate changes before they are committed. Do not commit proactively.
-
 When creating commits:
 
 - Do not add co-authors in commit messages
 - Do not use emojis in commit messages
 - Keep commit messages clear and descriptive
-
-### Testing Implementation Guidelines
-
-When implementing any kind of tests, follow this systematic approach:
-
-1. **Create a todo list first** using the TodoWrite tool with specific, testable tasks
-2. **Implement tests one by one** - never create multiple tests at once
-3. **Verify each test works** before moving to the next one
-4. **Mark todos as completed** only after the test passes successfully
-5. **Only move to the next test** after the current one is verified working
-
-**Example process:**
-
-```
-TodoWrite: Create todo list with test cases
-- Test A: Verify basic functionality
-- Test B: Verify edge cases
-- Test C: Verify error handling
-
-Implement Test A → Run test → Verify it passes → Mark todo complete
-Implement Test B → Run test → Verify it passes → Mark todo complete
-Implement Test C → Run test → Verify it passes → Mark todo complete
-```
-
-This prevents creating large numbers of faulty tests that require extensive debugging later.
-
-### Development Philosophy
-
-**Build simple first, then optimize.**
-
-This is how professional developers work:
-
-1. **Start with the simplest working implementation** - no premature optimization
-2. **Verify it works correctly** - run tests, ensure functionality is solid
-3. **Only optimize when needed** - based on actual performance issues or explicit requirements
-4. **Keep code maintainable** - simple code is easier to understand and modify
-
-**Example:**
-
-- Instead of building a complex batching system with shared resources upfront
-- First build: Call the function N times in parallel (simple, obvious, works)
-- Then optimize: If performance becomes an issue, add batching/caching
-
-**Why this matters:**
-
-- Simple code has fewer bugs
-- Easier to understand for future maintainers
-- Optimization can be added later when you understand the actual bottlenecks
-- Premature optimization wastes time and adds complexity
-
-### Implementation Scope Guidelines
-
-When implementing any feature:
-
-1. **Implement only the bare minimum** requested - no additional "helpful" features
-2. **Ask before adding optional features** - especially ones with ongoing costs or side effects
-3. **Avoid automatic pattern replication** - don't add features just because similar ones exist
-4. **Consider cost/safety implications** - be extra cautious with anything that could run continuously or incur costs
-5. **Leave optional enhancements for later steps** - focus on core functionality first
-
-**Example of what NOT to do:**
-
-- User asks for "AI testing" → You add AI testing + watch mode + multiple budget tiers + convenience scripts
-- **Correct approach:** Add basic AI testing, then ask "Would you like me to add watch mode or other convenience features?"
 
 ## Testing Framework Architecture
 
