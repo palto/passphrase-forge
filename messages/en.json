@@ -38,7 +38,6 @@
     "signOut": "Sign out",
     "wordList": {
       "title": "Seed word list",
-      "loadError": "Failed to load the word list file.",
       "file": "File",
       "words": "Words",
       "emptyLines": "Empty lines",
@@ -65,9 +64,7 @@
         "help": "A Kotus word list as a tab-separated file, or a text file with one word per line. The file must be UTF-8.",
         "label": "Word list file",
         "kotus": "Kotus table: {rows, plural, one {# row} other {# rows}}. The words are read from the first column.",
-        "plain": "One word per line: {rows, plural, one {# row} other {# rows}}.",
-        "notUtf8": "The file is not UTF-8 text.",
-        "empty": "The file has no words."
+        "plain": "One word per line: {rows, plural, one {# row} other {# rows}}."
       },
       "clean": {
         "title": "Clean the words",
@@ -88,16 +85,14 @@
       "next": "Next",
       "save": "Save as new version",
       "saving": "Saving...",
-      "saveHelp": "Saving adds a new version. You take it into use on the admin page.",
-      "saveError": "Saving failed. Try again."
+      "saveHelp": "Saving adds a new version. You take it into use on the admin page."
     },
     "versions": {
       "original": "Original list",
       "originalDetails": "The file set in the environment variables",
       "active": "In use",
       "activate": "Use this",
-      "details": "{uploaded}, {size, number, integer} kB",
-      "notConfigured": "Connect a Vercel Blob store to the project to upload and choose versions."
+      "details": "{uploaded}, {size, number, integer} kB"
     }
   }
 }

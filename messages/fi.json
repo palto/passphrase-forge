@@ -38,7 +38,6 @@
     "signOut": "Kirjaudu ulos",
     "wordList": {
       "title": "Siemensanalista",
-      "loadError": "Sanalistatiedoston lataus epäonnistui.",
       "file": "Tiedosto",
       "words": "Sanoja",
       "emptyLines": "Tyhjiä rivejä",
@@ -65,9 +64,7 @@
         "help": "Kotuksen sanalista sarkaimin eroteltuna tiedostona tai tekstitiedosto, jossa on yksi sana rivillä. Tiedoston merkistön pitää olla UTF-8.",
         "label": "Sanalistatiedosto",
         "kotus": "Kotuksen taulukko: {rows, plural, one {# rivi} other {# riviä}}. Sanat luetaan ensimmäisestä sarakkeesta.",
-        "plain": "Yksi sana rivillä: {rows, plural, one {# rivi} other {# riviä}}.",
-        "notUtf8": "Tiedosto ei ole UTF-8-tekstiä.",
-        "empty": "Tiedostossa ei ole sanoja."
+        "plain": "Yksi sana rivillä: {rows, plural, one {# rivi} other {# riviä}}."
       },
       "clean": {
         "title": "Siisti sanat",
@@ -88,16 +85,14 @@
       "next": "Seuraava",
       "save": "Tallenna uutena versiona",
       "saving": "Tallennetaan...",
-      "saveHelp": "Tallennus lisää uuden version. Otat sen käyttöön ylläpitosivulla.",
-      "saveError": "Tallennus epäonnistui. Yritä uudelleen."
+      "saveHelp": "Tallennus lisää uuden version. Otat sen käyttöön ylläpitosivulla."
     },
     "versions": {
       "original": "Alkuperäinen lista",
       "originalDetails": "Ympäristömuuttujissa asetettu tiedosto",
       "active": "Käytössä",
       "activate": "Ota käyttöön",
-      "details": "{uploaded}, {size, number, integer} kt",
-      "notConfigured": "Yhdistä projektiin Vercel Blob -tallennustila, jotta voit ladata ja valita versioita."
+      "details": "{uploaded}, {size, number, integer} kt"
     }
   }
 }

@@ -30,9 +30,7 @@ export async function loadWordList(
 }
 
 async function loadOriginal(): Promise<WordList> {
-  const url = process.env.NEXT_PUBLIC_WORD_LIST_URL;
-  if (!url) throw new Error("NEXT_PUBLIC_WORD_LIST_URL is not configured");
-
+  const url = process.env.NEXT_PUBLIC_WORD_LIST_URL as string;
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Word list request failed with status ${response.status}`);

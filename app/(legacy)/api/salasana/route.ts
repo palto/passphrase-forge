@@ -63,5 +63,3 @@ export async function GET(request: NextRequest) {
   const password = await passwordGenerator.generate();
   return NextResponse.json({ password: password });
 }
-
-export const dynamic = "force-dynamic";

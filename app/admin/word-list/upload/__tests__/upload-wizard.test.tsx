@@ -1,3 +1,4 @@
+import { Component, type PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -13,12 +14,20 @@ import messages from "@/messages/en.json";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+class ErrorPage extends Component<PropsWithChildren> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render = () => (this.state.failed ? "Error page" : this.props.children);
+}
+
 const fetchMock = vi.fn<typeof fetch>();
 
 const renderWizard = () =>
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <UploadWizard />
+      <ErrorPage>
+        <UploadWizard />
+      </ErrorPage>
     </NextIntlClientProvider>,
   );
 
@@ -94,32 +103,26 @@ describe("UploadWizard", () => {
     });
   });
 
-  it("shows an error when saving fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
-    renderWizard();
-    choose("aalto");
-    await screen.findByRole("status");
-    next();
-    next();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save as new version" }),
-    );
+  it.each(["saving fails", "the file is not UTF-8"])(
+    "shows the error page when %s",
+    async (reason) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+      renderWizard();
+      if (reason === "saving fails") {
+        choose("aalto");
+        await screen.findByRole("status");
+        next();
+        next();
+        fireEvent.click(
+          screen.getByRole("button", { name: "Save as new version" }),
+        );
+      } else {
+        choose(new Uint8Array([0x79, 0xf6]));
+      }
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Saving failed");
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["non-UTF-8 text", new Uint8Array([0x79, 0xf6]), "The file is not UTF-8"],
-    ["an empty file", "\n", "The file has no words"],
-  ])("rejects %s", async (_, content, message) => {
-    renderWizard();
-    choose(content);
-
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(message),
-    );
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-  });
+      expect(await screen.findByText("Error page")).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
 });

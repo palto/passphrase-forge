@@ -5,7 +5,6 @@ import { NextIntlClientProvider } from "next-intl";
 import AdminPage from "@/app/admin/page";
 import {
   getActiveVersionId,
-  isVersionStoreConfigured,
   listVersions,
   readVersion,
 } from "@/app/passphrase/word-list-versions";
@@ -21,7 +20,6 @@ vi.mock("@/app/passphrase/word-list-versions", async (importOriginal) => ({
     typeof import("@/app/passphrase/word-list-versions")
   >()),
   getActiveVersionId: vi.fn(),
-  isVersionStoreConfigured: vi.fn(),
   listVersions: vi.fn(),
   readVersion: vi.fn(),
 }));
@@ -58,7 +56,8 @@ describe("AdminPage", () => {
   beforeEach(() => {
     vi.mocked(withAuth).mockReset();
     fetchMock.mockReset();
-    vi.mocked(isVersionStoreConfigured).mockReturnValue(false);
+    vi.mocked(listVersions).mockResolvedValue([]);
+    vi.mocked(getActiveVersionId).mockResolvedValue(null);
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("NEXT_PUBLIC_WORD_LIST_URL", "https://example.com/words.txt");
   });
@@ -150,17 +149,7 @@ describe("AdminPage", () => {
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
 
-  it("shows an error when the file cannot be loaded", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    signedInAs("admin");
-    fetchMock.mockResolvedValue(new Response("", { status: 404 }));
-
-    await renderPage();
-
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-  });
-
-  describe("with a Blob store", () => {
+  describe("with uploaded versions", () => {
     const version = (name: string) => ({
       id: `versions/${name}`,
       name,
@@ -171,7 +160,6 @@ describe("AdminPage", () => {
     beforeEach(() => {
       signedInAs("admin");
       wordListFile("alkuperäinen");
-      vi.mocked(isVersionStoreConfigured).mockReturnValue(true);
       vi.mocked(listVersions).mockResolvedValue([
         version("b.txt"),
         version("a.txt"),

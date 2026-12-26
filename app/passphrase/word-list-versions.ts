@@ -1,6 +1,6 @@
 import "server-only";
 import { get, head, list, put, type ListBlobResultBlob } from "@vercel/blob";
-import { unstable_cache } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 export type WordListVersion = {
   /** Blob pathname, which identifies the version. */
@@ -21,7 +21,7 @@ const activePrefix = `${root}/active/`;
 // The word lists are public data, so they can share a public store
 const access = "public";
 
-export const isVersionStoreConfigured = () =>
+const isVersionStoreConfigured = () =>
   !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 /** All uploaded versions, newest first. */
@@ -99,20 +99,22 @@ export async function setActiveVersion(id: string | null, now = new Date()) {
   );
 }
 
-const readActiveVersionId = unstable_cache(
-  async (): Promise<string | null> => {
-    const [newest] = await listNewestFirst(activePrefix);
-    if (!newest) return null;
-    const result = await get(newest.pathname, { access });
-    if (!result?.stream) {
-      throw new Error(`Active word list not readable: ${newest.pathname}`);
-    }
-    const { id } = await new Response(result.stream).json();
-    return id;
-  },
-  [activePrefix],
-  { tags: [ACTIVE_WORD_LIST_TAG] },
-);
+// Remote, because the in-memory cache isn't shared between server instances and
+// expiring the tag wouldn't reach the other instances
+async function readActiveVersionId(): Promise<string | null> {
+  "use cache: remote";
+  cacheTag(ACTIVE_WORD_LIST_TAG);
+  cacheLife("max");
+
+  const [newest] = await listNewestFirst(activePrefix);
+  if (!newest) return null;
+  const result = await get(newest.pathname, { access });
+  if (!result?.stream) {
+    throw new Error(`Active word list not readable: ${newest.pathname}`);
+  }
+  const { id } = await new Response(result.stream).json();
+  return id;
+}
 
 /** The version to generate from. Null means the original list. */
 export async function getActiveVersionId(): Promise<string | null> {

@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import {
+  useLayoutEffect,
+  useState,
+  useTransition,
+  type ChangeEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -23,16 +28,20 @@ const EXAMPLE_COUNT = 5;
 const PREVIEW_COUNT = 20;
 
 type SelectedFile = { name: string; parsed: ParsedFile };
-type FileError = "notUtf8" | "empty";
 
+/** Starts over on each visit. Next.js keeps the state of hidden pages. */
 export function UploadWizard() {
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((previous) => previous + 1), []);
+  return <WizardSteps key={visit} />;
+}
+
+function WizardSteps() {
   const t = useTranslations("Admin.upload");
   const [stepIndex, setStepIndex] = useState(0);
   const [file, setFile] = useState<SelectedFile>();
-  const [fileError, setFileError] = useState<FileError>();
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "failed">(
-    "idle",
-  );
+  // Errors thrown in a transition show the error page
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const [options, setOptions] = useState<CleaningOptions>({
     trimDashes: true,
@@ -42,37 +51,28 @@ export function UploadWizard() {
   const step = steps[stepIndex];
   const result = file && cleanWords(file.parsed.words, options);
 
-  async function selectFile(event: ChangeEvent<HTMLInputElement>) {
+  function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0];
     setFile(undefined);
-    setFileError(undefined);
     if (!selected) return;
 
-    try {
+    startTransition(async () => {
       const parsed = parseWordFile(decodeUtf8(await selected.arrayBuffer()));
-      if (parsed.words.length === 0) setFileError("empty");
-      else setFile({ name: selected.name, parsed });
-    } catch {
-      setFileError("notUtf8");
-    }
+      setFile({ name: selected.name, parsed });
+    });
   }
 
-  async function save() {
-    if (!file || !result) return;
-    setSaveState("saving");
-    try {
+  function save() {
+    startTransition(async () => {
       const response = await fetch("/admin/word-list/versions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: file.name, words: result.words }),
+        body: JSON.stringify({ name: file?.name, words: result?.words }),
       });
       if (!response.ok) throw new Error(`Status ${response.status}`);
       const { id } = await response.json();
       router.push(`/admin?${new URLSearchParams({ version: id })}`);
-    } catch (error) {
-      console.error("Failed to save word list", error);
-      setSaveState("failed");
-    }
+    });
   }
 
   return (
@@ -101,11 +101,6 @@ export function UploadWizard() {
             })}
           </p>
         )}
-        {fileError && (
-          <p role="alert" className="text-sm text-destructive">
-            {t(`file.${fileError}`)}
-          </p>
-        )}
       </div>
 
       {step === "clean" && result && (
@@ -113,26 +108,18 @@ export function UploadWizard() {
       )}
       {step === "review" && result && <ReviewStep words={result.words} />}
       {step === "review" && <p className="text-sm">{t("saveHelp")}</p>}
-      {saveState === "failed" && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("saveError")}
-        </p>
-      )}
 
       <div className="flex justify-between">
         <Button
           variant="outline"
-          disabled={stepIndex === 0 || saveState === "saving"}
+          disabled={stepIndex === 0 || isPending}
           onClick={() => setStepIndex(stepIndex - 1)}
         >
           {t("previous")}
         </Button>
         {step === "review" ? (
-          <Button
-            disabled={saveState === "saving" || !result?.words.length}
-            onClick={save}
-          >
-            {t(saveState === "saving" ? "saving" : "save")}
+          <Button disabled={isPending} onClick={save}>
+            {t(isPending ? "saving" : "save")}
           </Button>
         ) : (
           <Button disabled={!file} onClick={() => setStepIndex(stepIndex + 1)}>

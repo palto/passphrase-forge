@@ -7,11 +7,13 @@ import { ORIGINAL, VersionList } from "@/app/admin/word-list/version-list";
 import { WordListView } from "@/app/admin/word-list/word-list-view";
 import {
   getActiveVersionId,
-  isVersionStoreConfigured,
   listVersions,
 } from "@/app/passphrase/word-list-versions";
 import { Button } from "@/components/ui/button";
 import { deploymentUrl } from "@/lib/deployment-url";
+
+// Nothing to show before the login is checked
+export const instant = false;
 
 export default async function AdminPage({
   searchParams,
@@ -22,20 +24,17 @@ export default async function AdminPage({
 
   const t = await getTranslations("Admin");
   const { q, page, version } = await searchParams;
-  const hasVersions = isVersionStoreConfigured();
-  const [versions, activeId] = hasVersions
-    ? await Promise.all([listVersions(), getActiveVersionId()])
-    : [[], null];
+  const [versions, activeId] = await Promise.all([
+    listVersions(),
+    getActiveVersionId(),
+  ]);
   const shownId =
     version === ORIGINAL
       ? null
       : typeof version === "string"
         ? version
         : activeId;
-  const wordList = await loadWordList(shownId).catch((error: unknown) => {
-    console.error("Failed to load word list", error);
-    return undefined;
-  });
+  const wordList = await loadWordList(shownId);
 
   return (
     <main className="flex items-center flex-col pt-4 pb-4 space-y-4 mx-auto max-w-lg px-4">
@@ -43,33 +42,21 @@ export default async function AdminPage({
       <section className="w-full space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl">{t("wordList.title")}</h2>
-          {hasVersions && (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/word-list/upload">{t("upload.title")}</Link>
-            </Button>
-          )}
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/word-list/upload">{t("upload.title")}</Link>
+          </Button>
         </div>
-        {hasVersions ? (
-          <VersionList
-            versions={versions}
-            activeId={activeId}
-            shownId={shownId}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("versions.notConfigured")}
-          </p>
-        )}
-        {wordList ? (
-          <WordListView
-            wordList={wordList}
-            version={typeof version === "string" ? version : undefined}
-            query={typeof q === "string" ? q.trim() : ""}
-            page={Number.parseInt(String(page), 10) || 1}
-          />
-        ) : (
-          <p role="alert">{t("wordList.loadError")}</p>
-        )}
+        <VersionList
+          versions={versions}
+          activeId={activeId}
+          shownId={shownId}
+        />
+        <WordListView
+          wordList={wordList}
+          version={typeof version === "string" ? version : undefined}
+          query={typeof q === "string" ? q.trim() : ""}
+          page={Number.parseInt(String(page), 10) || 1}
+        />
       </section>
       <form
         action={async () => {

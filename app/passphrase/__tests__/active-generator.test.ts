@@ -35,16 +35,3 @@ it("follows the active version and loads each list once", async () => {
   expect(await word()).toBe("uusi");
   expect(readVersion).toHaveBeenCalledTimes(1);
 });
-
-it("tries again after a failed load", async () => {
-  vi.mocked(getActiveVersionId).mockResolvedValue("v3");
-  vi.mocked(readVersion).mockRejectedValueOnce(new Error("unavailable"));
-  await expect(getPasswordGenerator()).rejects.toThrow("unavailable");
-
-  vi.mocked(readVersion).mockResolvedValue({
-    text: "sana",
-    url: "https://blob/x",
-    uploadedAt: new Date(),
-  });
-  expect(await word()).toBe("sana");
-});

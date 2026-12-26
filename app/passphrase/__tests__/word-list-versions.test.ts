@@ -8,7 +8,7 @@ import {
   setActiveVersion,
 } from "@/app/passphrase/word-list-versions";
 
-vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@vercel/blob", () => ({
   get: vi.fn(),
   head: vi.fn(),

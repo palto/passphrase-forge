@@ -1,13 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { requireAdmin } from "@/app/admin/require-admin";
-import { isVersionStoreConfigured } from "@/app/passphrase/word-list-versions";
 import { UploadWizard } from "@/app/admin/word-list/upload/upload-wizard";
+
+// Nothing to show before the login is checked
+export const instant = false;
 
 export default async function UploadWordListPage() {
   await requireAdmin();
-  if (!isVersionStoreConfigured()) notFound();
 
   const t = await getTranslations("Admin.upload");
   return (

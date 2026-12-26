@@ -14,17 +14,12 @@ let current:
 export async function getPasswordGenerator() {
   const versionId = await getActiveVersionId();
   if (current?.versionId !== versionId) {
-    const loading = {
+    current = {
       versionId,
       generator: loadText(versionId).then(PasswordGenerator.fromText),
     };
-    current = loading;
-    // Try again on the next request instead of keeping the failure
-    loading.generator.catch(() => {
-      if (current === loading) current = undefined;
-    });
   }
-  return current!.generator;
+  return current.generator;
 }
 
 async function loadText(versionId: string | null) {
