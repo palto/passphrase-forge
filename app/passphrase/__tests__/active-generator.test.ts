@@ -28,6 +28,7 @@ it("follows the active version and loads each list once", async () => {
   vi.mocked(getActiveVersionId).mockResolvedValue("v2");
   vi.mocked(readVersion).mockResolvedValue({
     text: "uusi",
+    url: "https://blob/x",
     uploadedAt: new Date(),
   });
   expect(await word()).toBe("uusi");
@@ -42,6 +43,7 @@ it("tries again after a failed load", async () => {
 
   vi.mocked(readVersion).mockResolvedValue({
     text: "sana",
+    url: "https://blob/x",
     uploadedAt: new Date(),
   });
   expect(await word()).toBe("sana");

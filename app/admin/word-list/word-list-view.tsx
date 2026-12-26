@@ -57,13 +57,9 @@ export function WordListView({ wordList, version, query, page }: Props) {
         ))}
         <dt className="text-muted-foreground">{t("file")}</dt>
         <dd className="break-all">
-          {wordList.url ? (
-            <a href={wordList.url} className="underline underline-offset-4">
-              {wordList.name}
-            </a>
-          ) : (
-            wordList.name
-          )}
+          <a href={wordList.url} className="underline underline-offset-4">
+            {wordList.name}
+          </a>
         </dd>
       </dl>
 

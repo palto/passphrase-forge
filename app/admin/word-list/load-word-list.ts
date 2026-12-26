@@ -8,8 +8,7 @@ export type WordListEntry = {
 
 export type WordList = {
   readonly name: string;
-  /** Public address. Uploaded versions don't have one. */
-  readonly url?: string;
+  readonly url: string;
   readonly bytes: number;
   readonly lastModified?: Date;
   /** Every line of the file, including empty ones. */
@@ -21,9 +20,10 @@ export async function loadWordList(
   versionId: string | null,
 ): Promise<WordList> {
   if (versionId === null) return loadOriginal();
-  const { text, uploadedAt } = await readVersion(versionId);
+  const { text, url, uploadedAt } = await readVersion(versionId);
   return {
     name: versionName(versionId),
+    url,
     lastModified: uploadedAt,
     ...parse(text),
   };

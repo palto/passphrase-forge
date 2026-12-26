@@ -179,6 +179,7 @@ describe("AdminPage", () => {
       vi.mocked(getActiveVersionId).mockResolvedValue("versions/a.txt");
       vi.mocked(readVersion).mockImplementation(async (id) => ({
         text: `sana ${id}`,
+        url: `https://blob/${id}`,
         uploadedAt: new Date(0),
       }));
     });

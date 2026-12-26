@@ -1,5 +1,5 @@
 import "server-only";
-import { get, head, list, put } from "@vercel/blob";
+import { get, head, list, put, type ListBlobResultBlob } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
 
 export type WordListVersion = {
@@ -16,28 +16,36 @@ export const ACTIVE_WORD_LIST_TAG = "active-word-list";
 // Each environment has its own versions, so previews can't change production
 const root = `word-lists/${process.env.VERCEL_ENV ?? "development"}`;
 const versionsPrefix = `${root}/versions/`;
-const activePathname = `${root}/active.json`;
+const activePrefix = `${root}/active/`;
+
+// The word lists are public data, so they can share a public store
+const access = "public";
 
 export const isVersionStoreConfigured = () =>
   !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 /** All uploaded versions, newest first. */
 export async function listVersions(): Promise<WordListVersion[]> {
-  const versions: WordListVersion[] = [];
+  return (await listNewestFirst(versionsPrefix)).map(
+    ({ pathname, size, uploadedAt }) => ({
+      id: pathname,
+      name: versionName(pathname),
+      bytes: size,
+      uploadedAt: new Date(uploadedAt),
+    }),
+  );
+}
+
+/** Pathnames start with a timestamp, so sorting them sorts by age. */
+async function listNewestFirst(prefix: string) {
+  const blobs: ListBlobResultBlob[] = [];
   let cursor: string | undefined;
   do {
-    const page = await list({ prefix: versionsPrefix, cursor });
-    versions.push(
-      ...page.blobs.map(({ pathname, size, uploadedAt }) => ({
-        id: pathname,
-        name: versionName(pathname),
-        bytes: size,
-        uploadedAt: new Date(uploadedAt),
-      })),
-    );
+    const page = await list({ prefix, cursor });
+    blobs.push(...page.blobs);
     cursor = page.cursor;
   } while (cursor);
-  return versions.sort((a, b) => b.id.localeCompare(a.id));
+  return blobs.sort((a, b) => b.pathname.localeCompare(a.pathname));
 }
 
 /** Stores the words as a new version. It is not taken into use. */
@@ -53,47 +61,56 @@ export async function saveVersion(
     `${versionsPrefix}${now.toISOString()}/${safeName}`,
     // No trailing line break: the generator would pick the empty line as a word
     words.join("\n"),
-    { access: "private", contentType: "text/plain; charset=utf-8" },
+    { access, contentType: "text/plain; charset=utf-8" },
   );
   return pathname;
 }
 
 export async function readVersion(
   id: string,
-): Promise<{ text: string; uploadedAt: Date }> {
+): Promise<{ text: string; url: string; uploadedAt: Date }> {
   assertVersionId(id);
-  const result = await get(id, { access: "private" });
+  const result = await get(id, { access });
   if (!result?.stream) throw new Error(`Word list version not found: ${id}`);
   return {
     text: await new Response(result.stream).text(),
+    url: result.blob.url,
     uploadedAt: new Date(result.blob.uploadedAt),
   };
 }
 
-/** Selects the version to generate from. Null selects the original list. */
-export async function setActiveVersion(id: string | null) {
+/**
+ * Selects the version to generate from. Null selects the original list.
+ * Each choice is a new file, because an overwritten public blob can be served
+ * from the CDN cache for up to a minute.
+ */
+export async function setActiveVersion(id: string | null, now = new Date()) {
   if (id !== null) {
     assertVersionId(id);
     await head(id); // Throws when the version doesn't exist
   }
-  await put(activePathname, JSON.stringify({ id }), {
-    access: "private",
-    contentType: "application/json",
-    allowOverwrite: true,
-  });
+  await put(
+    `${activePrefix}${now.toISOString()}.json`,
+    JSON.stringify({ id }),
+    {
+      access,
+      contentType: "application/json",
+    },
+  );
 }
 
 const readActiveVersionId = unstable_cache(
   async (): Promise<string | null> => {
-    const result = await get(activePathname, {
-      access: "private",
-      useCache: false,
-    });
-    if (!result?.stream) return null;
+    const [newest] = await listNewestFirst(activePrefix);
+    if (!newest) return null;
+    const result = await get(newest.pathname, { access });
+    if (!result?.stream) {
+      throw new Error(`Active word list not readable: ${newest.pathname}`);
+    }
     const { id } = await new Response(result.stream).json();
     return id;
   },
-  [activePathname],
+  [activePrefix],
   { tags: [ACTIVE_WORD_LIST_TAG] },
 );
 

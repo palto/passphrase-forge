@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { get, head, list, put } from "@vercel/blob";
+import { get, head, list, put, type ListBlobResultBlob } from "@vercel/blob";
 import {
   getActiveVersionId,
   listVersions,
@@ -18,15 +18,23 @@ vi.mock("@vercel/blob", () => ({
 
 const prefix = "word-lists/development/versions/";
 const blobs = new Map<string, string>();
+const blob = (pathname: string) =>
+  ({ pathname, size: 5, uploadedAt: new Date(0) }) as ListBlobResultBlob;
 
 describe("word list versions", () => {
   beforeEach(() => {
     vi.stubEnv("BLOB_STORE_ID", "store_test");
     blobs.clear();
-    vi.mocked(put).mockImplementation(async (pathname, body, options) => {
-      if (blobs.has(pathname) && !options.allowOverwrite) {
-        throw new Error("exists");
-      }
+    vi.mocked(list)
+      .mockReset()
+      .mockImplementation(async (options) => ({
+        blobs: [...blobs.keys()]
+          .filter((pathname) => pathname.startsWith(options?.prefix ?? ""))
+          .map(blob),
+        hasMore: false,
+      }));
+    vi.mocked(put).mockImplementation(async (pathname, body) => {
+      if (blobs.has(pathname)) throw new Error("exists");
       blobs.set(pathname, body as string);
       return { pathname } as Awaited<ReturnType<typeof put>>;
     });
@@ -34,7 +42,7 @@ describe("word list versions", () => {
       blobs.has(pathname)
         ? ({
             stream: new Response(blobs.get(pathname)).body,
-            blob: { uploadedAt: new Date(0) },
+            blob: { url: `https://blob/${pathname}`, uploadedAt: new Date(0) },
           } as Awaited<ReturnType<typeof get>>)
         : null,
     );
@@ -61,10 +69,10 @@ describe("word list versions", () => {
     const id = await saveVersion("a.txt", ["aalto"]);
     expect(await getActiveVersionId()).toBeNull();
 
-    await setActiveVersion(id);
+    await setActiveVersion(id, new Date(1));
     expect(await getActiveVersionId()).toBe(id);
 
-    await setActiveVersion(null);
+    await setActiveVersion(null, new Date(2));
     expect(await getActiveVersionId()).toBeNull();
   });
 
@@ -76,10 +84,6 @@ describe("word list versions", () => {
   });
 
   it("lists all pages, newest first", async () => {
-    const blob = (pathname: string) =>
-      ({ pathname, size: 5, uploadedAt: new Date(0) }) as Awaited<
-        ReturnType<typeof list>
-      >["blobs"][number];
     vi.mocked(list)
       .mockResolvedValueOnce({
         blobs: [blob(`${prefix}2025-01-01T00:00:00.000Z/a.txt`)],
