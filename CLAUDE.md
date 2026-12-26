@@ -5,7 +5,7 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 ## Setup
 
 - Node.js comes from [mise](https://mise.jdx.dev): run `mise install`, then prefix `node`, `npm` and `npx` with `mise exec --`
-- `npm run check` runs typecheck, lint, Prettier and unit tests. It is all that CI runs, so CI does not catch a broken `next build`
+- `npm run check` runs typecheck, lint, Prettier and unit tests. It does not run `next build`, and neither does GitHub Actions. The Vercel preview deployment on each pull request does
 - Merging to `main` deploys to production through Vercel
 - Environment variables come from Vercel (`npm run vercel:env` writes `.env.local`). `npm run check` works without them, but generating passphrases needs `NEXT_PUBLIC_WORD_LIST_URL`
 
