@@ -35,7 +35,26 @@
   },
   "Admin": {
     "title": "Admin",
-    "placeholder": "Password generation management will be here.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "wordList": {
+      "title": "Seed word list",
+      "loadError": "Failed to load the word list file.",
+      "file": "File",
+      "words": "Words",
+      "emptyLines": "Empty lines",
+      "size": "Size",
+      "kilobytes": "{size, number, integer} kB",
+      "lastModified": "Last modified",
+      "unknown": "Unknown",
+      "search": "Search words",
+      "submitSearch": "Search",
+      "matches": "{count, plural, one {# word} other {# words}}",
+      "line": "Line",
+      "word": "Word",
+      "pagination": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page, number} / {pageCount, number}"
+    }
   }
 }
