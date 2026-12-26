@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { get, head, list, put, type ListBlobResultBlob } from "@vercel/blob";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { get, list, put, type ListBlobResultBlob } from "@vercel/blob";
+import { get as getConfig } from "@vercel/global-config";
 import {
   getActiveVersionId,
   listVersions,
@@ -8,10 +9,12 @@ import {
   setActiveVersion,
 } from "@/app/passphrase/word-list-versions";
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("@vercel/global-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vercel/global-config")>()),
+  get: vi.fn(),
+}));
 vi.mock("@vercel/blob", () => ({
   get: vi.fn(),
-  head: vi.fn(),
   list: vi.fn(),
   put: vi.fn(),
 }));
@@ -23,7 +26,6 @@ const blob = (pathname: string) =>
 
 describe("word list versions", () => {
   beforeEach(() => {
-    vi.stubEnv("BLOB_STORE_ID", "store_test");
     blobs.clear();
     vi.mocked(list)
       .mockReset()
@@ -46,10 +48,11 @@ describe("word list versions", () => {
           } as Awaited<ReturnType<typeof get>>)
         : null,
     );
-    vi.mocked(head).mockImplementation(async (pathname) => {
-      if (!blobs.has(pathname)) throw new Error("not found");
-      return {} as Awaited<ReturnType<typeof head>>;
-    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("saves words without a trailing empty line", async () => {
@@ -63,24 +66,52 @@ describe("word list versions", () => {
     expect((await readVersion(id)).text).toBe("aalto\nyö");
   });
 
-  it("uses the original list until a version is activated", async () => {
-    expect(await getActiveVersionId()).toBeNull();
+  it("saves the choice to Global Config", async () => {
+    vi.stubEnv(
+      "GLOBAL_CONFIG",
+      "https://global-config.vercel.com/ecfg_1?token=x",
+    );
+    vi.stubEnv("VERCEL_ACCESS_TOKEN", "secret");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
 
-    const id = await saveVersion("a.txt", ["aalto"]);
-    expect(await getActiveVersionId()).toBeNull();
+    await setActiveVersion("v1");
 
-    await setActiveVersion(id, new Date(1));
-    expect(await getActiveVersionId()).toBe(id);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.vercel.com/v1/global-config/ecfg_1/items");
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer secret" });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      items: [
+        {
+          operation: "upsert",
+          key: "active-word-list-development",
+          value: "v1",
+        },
+      ],
+    });
 
-    await setActiveVersion(null, new Date(2));
-    expect(await getActiveVersionId()).toBeNull();
+    fetchMock.mockResolvedValue(new Response("forbidden", { status: 403 }));
+    await expect(setActiveVersion(null)).rejects.toThrow("forbidden");
   });
 
-  it("does not activate a missing version or a path outside the versions", async () => {
-    await expect(setActiveVersion(`${prefix}x/a.txt`)).rejects.toThrow();
-    await expect(setActiveVersion("secrets.txt")).rejects.toThrow();
+  it("uses the original list until a version is chosen", async () => {
+    vi.stubEnv("GLOBAL_CONFIG", "");
+    expect(await getActiveVersionId()).toBeNull();
+    expect(getConfig).not.toHaveBeenCalled();
+
+    vi.stubEnv(
+      "GLOBAL_CONFIG",
+      "https://global-config.vercel.com/ecfg_1?token=x",
+    );
+    expect(await getActiveVersionId()).toBeNull();
+    vi.mocked(getConfig).mockResolvedValue("v1");
+    expect(await getActiveVersionId()).toBe("v1");
+  });
+
+  it("does not read a path outside the versions", async () => {
     await expect(readVersion("secrets.txt")).rejects.toThrow();
-    expect(blobs.size).toBe(0);
   });
 
   it("lists all pages, newest first", async () => {
@@ -99,14 +130,5 @@ describe("word list versions", () => {
       "b.txt",
       "a.txt",
     ]);
-  });
-
-  it("does not call Blob when no store is connected", async () => {
-    vi.stubEnv("BLOB_STORE_ID", "");
-    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
-    vi.mocked(get).mockClear();
-
-    expect(await getActiveVersionId()).toBeNull();
-    expect(get).not.toHaveBeenCalled();
   });
 });

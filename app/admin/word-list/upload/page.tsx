@@ -3,9 +3,6 @@ import Link from "next/link";
 import { requireAdmin } from "@/app/admin/require-admin";
 import { UploadWizard } from "@/app/admin/word-list/upload/upload-wizard";
 
-// Nothing to show before the login is checked
-export const instant = false;
-
 export default async function UploadWordListPage() {
   await requireAdmin();
 

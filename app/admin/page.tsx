@@ -12,9 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { deploymentUrl } from "@/lib/deployment-url";
 
-// Nothing to show before the login is checked
-export const instant = false;
-
 export default async function AdminPage({
   searchParams,
 }: {
@@ -26,7 +23,7 @@ export default async function AdminPage({
   const { q, page, version } = await searchParams;
   const [versions, activeId] = await Promise.all([
     listVersions(),
-    getActiveVersionId(),
+    getActiveVersionId({ consistentRead: true }),
   ]);
   const shownId =
     version === ORIGINAL
