@@ -14,6 +14,7 @@ import {
   decodeSettings,
   SETTINGS_COOKIE_NAME,
 } from "@/app/passphrase/settings-cookie";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { captureServerSide } from "@/posthog/PostHogClient";
 import { getPasswordGenerator } from "@/app/passphrase/server";
@@ -27,6 +28,7 @@ export default async function Home() {
   const t = await getTranslations("Home");
   const initialSettings = getInitialSettings();
   const initialPassphrases = initialSettings.then(async (settings) => {
+    await io(); // Leaves the passphrases out of prefetched pages
     if (!isPregeneratedConfigured) return generatePasswords(settings);
     void captureServerSide({
       event: "passphrase_generated",

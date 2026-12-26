@@ -14,6 +14,7 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 - `PasswordGenerator` picks the random parts, then the builder for `mode` in `app/passphrase/phrase-builder.ts` turns them into a phrase. To add a model, register it there
 - `mode` defaults to `basic` (no AI). The web page, MCP route, legacy `?ai=true` and batch script each hardcode `gpt-4o`, and the CLI has it as its default, so switching models means changing all of them
 - All models go through Vercel AI Gateway and share the prompt in `app/passphrase/ai/core.ts`
+- The web app, MCP route and `/api/salasana` use the word list version chosen on `/admin`, stored in Vercel Blob separately for each environment (`app/passphrase/word-list-versions.ts`). Without a chosen version or a Blob store they use `NEXT_PUBLIC_WORD_LIST_URL`, which the CLI and batch script always use
 - The first page load serves random lines from the file at `PREGENERATED_PASSPHRASES_URL` when that is set. Only later generations call the AI live
 - `npm run cli:batch` produces that file's format: one passphrase per line, `-` between words, umlauts kept. Separator and umlaut settings are applied when a line is read
 - `usePasswordGenerator`, `IndexedDbWordSource` and the wordlist worker are left over from client-side generation and nothing uses them

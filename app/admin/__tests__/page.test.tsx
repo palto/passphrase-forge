@@ -3,11 +3,25 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { withAuth } from "@workos-inc/authkit-nextjs";
 import { NextIntlClientProvider } from "next-intl";
 import AdminPage from "@/app/admin/page";
+import {
+  getActiveVersionId,
+  listVersions,
+  readVersion,
+} from "@/app/passphrase/word-list-versions";
 import messages from "@/messages/en.json";
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({
   withAuth: vi.fn(),
   signOut: vi.fn(),
+}));
+vi.mock("@/app/admin/word-list/actions", () => ({ activateVersion: vi.fn() }));
+vi.mock("@/app/passphrase/word-list-versions", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/app/passphrase/word-list-versions")
+  >()),
+  getActiveVersionId: vi.fn(),
+  listVersions: vi.fn(),
+  readVersion: vi.fn(),
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
@@ -42,6 +56,8 @@ describe("AdminPage", () => {
   beforeEach(() => {
     vi.mocked(withAuth).mockReset();
     fetchMock.mockReset();
+    vi.mocked(listVersions).mockResolvedValue([]);
+    vi.mocked(getActiveVersionId).mockResolvedValue(null);
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("NEXT_PUBLIC_WORD_LIST_URL", "https://example.com/words.txt");
   });
@@ -133,13 +149,53 @@ describe("AdminPage", () => {
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
 
-  it("shows an error when the file cannot be loaded", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    signedInAs("admin");
-    fetchMock.mockResolvedValue(new Response("", { status: 404 }));
+  describe("with uploaded versions", () => {
+    const version = (name: string) => ({
+      id: `versions/${name}`,
+      name,
+      bytes: 1000,
+      uploadedAt: new Date(0),
+    });
 
-    await renderPage();
+    beforeEach(() => {
+      signedInAs("admin");
+      wordListFile("alkuperäinen");
+      vi.mocked(listVersions).mockResolvedValue([
+        version("b.txt"),
+        version("a.txt"),
+      ]);
+      vi.mocked(getActiveVersionId).mockResolvedValue("versions/a.txt");
+      vi.mocked(readVersion).mockImplementation(async (id) => ({
+        text: `sana ${id}`,
+        url: `https://blob/${id}`,
+        uploadedAt: new Date(0),
+      }));
+    });
 
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    it("marks and shows the version in use", async () => {
+      await renderPage();
+
+      const items = screen.getAllByRole("listitem");
+      expect(items).toHaveLength(3);
+      expect(items[1]).toHaveTextContent("a.txt");
+      expect(items[1]).toHaveTextContent("In use");
+      expect(screen.getAllByRole("button", { name: "Use this" })).toHaveLength(
+        2,
+      );
+      expect(screen.getByText("sana versions/a.txt")).toBeInTheDocument();
+    });
+
+    it("shows another version without taking it into use", async () => {
+      await renderPage({ version: "versions/b.txt" });
+
+      expect(screen.getByText("sana versions/b.txt")).toBeInTheDocument();
+      expect(screen.getAllByRole("listitem")[1]).toHaveTextContent("In use");
+    });
+
+    it("shows the original list", async () => {
+      await renderPage({ version: "original" });
+
+      expect(screen.getByText("alkuperäinen")).toBeInTheDocument();
+    });
   });
 });

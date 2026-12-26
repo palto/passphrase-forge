@@ -1,4 +1,5 @@
 import "server-only";
+import { readVersion, versionName } from "@/app/passphrase/word-list-versions";
 
 export type WordListEntry = {
   readonly line: number;
@@ -6,6 +7,7 @@ export type WordListEntry = {
 };
 
 export type WordList = {
+  readonly name: string;
   readonly url: string;
   readonly bytes: number;
   readonly lastModified?: Date;
@@ -13,22 +15,39 @@ export type WordList = {
   readonly entries: WordListEntry[];
 };
 
-/** Reads the current seed word list file, bypassing the generator's copy. */
-export async function loadWordList(): Promise<WordList> {
-  const url = process.env.NEXT_PUBLIC_WORD_LIST_URL;
-  if (!url) throw new Error("NEXT_PUBLIC_WORD_LIST_URL is not configured");
+/** Reads an uploaded version, or the original list when the id is null. */
+export async function loadWordList(
+  versionId: string | null,
+): Promise<WordList> {
+  if (versionId === null) return loadOriginal();
+  const { text, url, uploadedAt } = await readVersion(versionId);
+  return {
+    name: versionName(versionId),
+    url,
+    lastModified: uploadedAt,
+    ...parse(text),
+  };
+}
 
+async function loadOriginal(): Promise<WordList> {
+  const url = process.env.NEXT_PUBLIC_WORD_LIST_URL as string;
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Word list request failed with status ${response.status}`);
   }
 
-  const text = await response.text();
   const lastModified = response.headers.get("last-modified");
   return {
+    name: url,
     url,
-    bytes: new TextEncoder().encode(text).byteLength,
     lastModified: lastModified ? new Date(lastModified) : undefined,
+    ...parse(await response.text()),
+  };
+}
+
+function parse(text: string) {
+  return {
+    bytes: new TextEncoder().encode(text).byteLength,
     // Split the same way as PasswordGenerator.fromText
     entries: text
       .split("\n")

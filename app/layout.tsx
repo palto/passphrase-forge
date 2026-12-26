@@ -10,6 +10,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 const inter = Inter({ subsets: ["latin"] });
 
+// The language comes from request headers, so no page can be prerendered
+export const instant = false;
+
 export default async function RootLayout({
   children,
 }: Readonly<{

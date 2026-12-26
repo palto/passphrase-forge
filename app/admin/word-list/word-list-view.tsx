@@ -1,7 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import type { WordList } from "@/app/admin/word-list";
+import type { WordList } from "@/app/admin/word-list/load-word-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -9,11 +9,13 @@ export const PAGE_SIZE = 100;
 
 type Props = {
   wordList: WordList;
+  /** The `version` search parameter, kept when searching and paging. */
+  version?: string;
   query: string;
   page: number;
 };
 
-export function WordListView({ wordList, query, page }: Props) {
+export function WordListView({ wordList, version, query, page }: Props) {
   const t = useTranslations("Admin.wordList");
   const format = useFormatter();
 
@@ -56,12 +58,13 @@ export function WordListView({ wordList, query, page }: Props) {
         <dt className="text-muted-foreground">{t("file")}</dt>
         <dd className="break-all">
           <a href={wordList.url} className="underline underline-offset-4">
-            {wordList.url}
+            {wordList.name}
           </a>
         </dd>
       </dl>
 
       <Form action="/admin" className="flex gap-2">
+        {version && <input type="hidden" name="version" value={version} />}
         <Input
           key={query}
           type="search"
@@ -104,6 +107,7 @@ export function WordListView({ wordList, query, page }: Props) {
         className="flex items-center justify-between text-sm"
       >
         <PageLink
+          version={version}
           query={query}
           page={currentPage - 1}
           enabled={currentPage > 1}
@@ -112,6 +116,7 @@ export function WordListView({ wordList, query, page }: Props) {
         </PageLink>
         <span>{t("page", { page: currentPage, pageCount })}</span>
         <PageLink
+          version={version}
           query={query}
           page={currentPage + 1}
           enabled={currentPage < pageCount}
@@ -124,11 +129,13 @@ export function WordListView({ wordList, query, page }: Props) {
 }
 
 function PageLink({
+  version,
   query,
   page,
   enabled,
   children,
 }: {
+  version?: string;
   query: string;
   page: number;
   enabled: boolean;
@@ -146,7 +153,11 @@ function PageLink({
       <Link
         href={{
           pathname: "/admin",
-          query: { ...(query && { q: query }), page },
+          query: {
+            ...(version && { version }),
+            ...(query && { q: query }),
+            page,
+          },
         }}
         prefetch={false}
       >

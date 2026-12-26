@@ -38,7 +38,6 @@
     "signOut": "Kirjaudu ulos",
     "wordList": {
       "title": "Siemensanalista",
-      "loadError": "Sanalistatiedoston lataus epäonnistui.",
       "file": "Tiedosto",
       "words": "Sanoja",
       "emptyLines": "Tyhjiä rivejä",
@@ -55,6 +54,45 @@
       "previous": "Edellinen",
       "next": "Seuraava",
       "page": "Sivu {page, number} / {pageCount, number}"
+    },
+    "upload": {
+      "title": "Lataa sanalista",
+      "back": "Takaisin ylläpitoon",
+      "step": "Vaihe {step}/{total}",
+      "file": {
+        "title": "Valitse tiedosto",
+        "help": "Kotuksen sanalista sarkaimin eroteltuna tiedostona tai tekstitiedosto, jossa on yksi sana rivillä. Tiedoston merkistön pitää olla UTF-8.",
+        "label": "Sanalistatiedosto",
+        "kotus": "Kotuksen taulukko: {rows, plural, one {# rivi} other {# riviä}}. Sanat luetaan ensimmäisestä sarakkeesta.",
+        "plain": "Yksi sana rivillä: {rows, plural, one {# rivi} other {# riviä}}."
+      },
+      "clean": {
+        "title": "Siisti sanat",
+        "trimDashes": "Poista viivat sanojen alusta ja lopusta",
+        "trimDashesResult": "{count, plural, =0 {Ei vaikuta sanoihin} one {Vaikuttaa # sanaan} other {Vaikuttaa # sanaan}}",
+        "removeDuplicates": "Poista toistuvat sanat",
+        "removeDuplicatesResult": "{count, plural, =0 {Ei toistuvia sanoja} one {# toistuva sana} other {# toistuvaa sanaa}}"
+      },
+      "review": {
+        "title": "Tarkista tulos",
+        "words": "Sanoja",
+        "withSpaces": "Sisältää välilyönnin",
+        "withInnerDash": "Sisältää viivan sanan sisällä",
+        "examples": "Esimerkkejä",
+        "preview": "Ensimmäiset sanat"
+      },
+      "previous": "Edellinen",
+      "next": "Seuraava",
+      "save": "Tallenna uutena versiona",
+      "saving": "Tallennetaan...",
+      "saveHelp": "Tallennus lisää uuden version. Otat sen käyttöön ylläpitosivulla."
+    },
+    "versions": {
+      "original": "Alkuperäinen lista",
+      "originalDetails": "Ympäristömuuttujissa asetettu tiedosto",
+      "active": "Käytössä",
+      "activate": "Ota käyttöön",
+      "details": "{uploaded}, {size, number, integer} kt"
     }
   }
 }

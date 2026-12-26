@@ -38,7 +38,6 @@
     "signOut": "Sign out",
     "wordList": {
       "title": "Seed word list",
-      "loadError": "Failed to load the word list file.",
       "file": "File",
       "words": "Words",
       "emptyLines": "Empty lines",
@@ -55,6 +54,45 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page, number} / {pageCount, number}"
+    },
+    "upload": {
+      "title": "Upload a word list",
+      "back": "Back to admin",
+      "step": "Step {step} of {total}",
+      "file": {
+        "title": "Choose the file",
+        "help": "A Kotus word list as a tab-separated file, or a text file with one word per line. The file must be UTF-8.",
+        "label": "Word list file",
+        "kotus": "Kotus table: {rows, plural, one {# row} other {# rows}}. The words are read from the first column.",
+        "plain": "One word per line: {rows, plural, one {# row} other {# rows}}."
+      },
+      "clean": {
+        "title": "Clean the words",
+        "trimDashes": "Remove dashes from the start and end of words",
+        "trimDashesResult": "{count, plural, =0 {No words affected} one {# word affected} other {# words affected}}",
+        "removeDuplicates": "Remove duplicate words",
+        "removeDuplicatesResult": "{count, plural, =0 {No duplicates} one {# duplicate} other {# duplicates}}"
+      },
+      "review": {
+        "title": "Review the result",
+        "words": "Words",
+        "withSpaces": "With a space",
+        "withInnerDash": "With a dash inside",
+        "examples": "Examples",
+        "preview": "First words"
+      },
+      "previous": "Back",
+      "next": "Next",
+      "save": "Save as new version",
+      "saving": "Saving...",
+      "saveHelp": "Saving adds a new version. You take it into use on the admin page."
+    },
+    "versions": {
+      "original": "Original list",
+      "originalDetails": "The file set in the environment variables",
+      "active": "In use",
+      "activate": "Use this",
+      "details": "{uploaded}, {size, number, integer} kB"
     }
   }
 }

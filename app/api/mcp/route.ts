@@ -27,5 +27,3 @@ export async function POST(req: Request) {
   await server.connect(transport);
   return transport.handleRequest(req);
 }
-
-export const dynamic = "force-dynamic";
