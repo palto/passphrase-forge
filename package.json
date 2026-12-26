@@ -42,7 +42,6 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.1",
     "@vercel/global-config": "^1.5.1",
-    "@vercel/oidc": "^6.0.8",
     "@vercel/otel": "^2.3.0",
     "@workos-inc/authkit-nextjs": "^4.7.0",
     "@workos-inc/node": "^12.6.0",

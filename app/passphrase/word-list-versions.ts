@@ -6,7 +6,6 @@ import {
   type ListBlobResultBlob,
 } from "@vercel/blob";
 import { createClient, get } from "@vercel/global-config";
-import { getVercelOidcToken } from "@vercel/oidc";
 
 export type WordListVersion = {
   /** Blob pathname, which identifies the version. */
@@ -85,7 +84,7 @@ export async function setActiveVersion(id: string | null) {
     {
       method: "PATCH",
       headers: {
-        Authorization: `Bearer ${await getAccessToken()}`,
+        Authorization: `Bearer ${process.env.VERCEL_ACCESS_TOKEN}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -94,28 +93,6 @@ export async function setActiveVersion(id: string | null) {
     },
   );
   if (!response.ok) throw new Error(await response.text());
-}
-
-/**
- * Exchanges the deployment's own OIDC token for a short-lived access token.
- * An OIDC policy in the Vercel team decides which deployments get one:
- * https://vercel.com/docs/oidc/policies#exchange-a-token
- */
-async function getAccessToken(): Promise<string> {
-  const response = await fetch("https://api.vercel.com/login/oauth/token", {
-    method: "POST",
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
-      // Vercel CLI, the built-in app that the policy is for
-      client_id: "cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp",
-      subject_token_type: "urn:ietf:params:oauth:token-type:id_token",
-      requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
-      team_id_or_slug: "toni-paloniemis-projects",
-      subject_token: await getVercelOidcToken(),
-    }),
-  });
-  if (!response.ok) throw new Error(await response.text());
-  return (await response.json()).access_token;
 }
 
 /**
