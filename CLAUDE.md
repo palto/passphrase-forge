@@ -2,6 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Tool Versions
+
+Tool versions are managed with [mise](https://mise.jdx.dev). `mise.toml` makes mise read the Node.js version from `.nvmrc`.
+
+- Run `mise install` once at the start of a session, then `mise exec -- npm ci` if `node_modules` is missing
+- Prefix all `node`, `npm` and `npx` commands with `mise exec --`, e.g. `mise exec -- npm run check`. Without the prefix, the wrong Node.js version may be used
+
 ## Development Commands
 
 - `npm run dev` - Start development server (http://localhost:3000)
