@@ -35,7 +35,26 @@
   },
   "Admin": {
     "title": "Ylläpito",
-    "placeholder": "Salasanojen luonnin hallinta tulee tähän.",
-    "signOut": "Kirjaudu ulos"
+    "signOut": "Kirjaudu ulos",
+    "wordList": {
+      "title": "Siemensanalista",
+      "loadError": "Sanalistatiedoston lataus epäonnistui.",
+      "file": "Tiedosto",
+      "words": "Sanoja",
+      "emptyLines": "Tyhjiä rivejä",
+      "size": "Koko",
+      "kilobytes": "{size, number, integer} kt",
+      "lastModified": "Muokattu viimeksi",
+      "unknown": "Ei tiedossa",
+      "search": "Hae sanoja",
+      "submitSearch": "Hae",
+      "matches": "{count, plural, one {# sana} other {# sanaa}}",
+      "line": "Rivi",
+      "word": "Sana",
+      "pagination": "Sivut",
+      "previous": "Edellinen",
+      "next": "Seuraava",
+      "page": "Sivu {page, number} / {pageCount, number}"
+    }
   }
 }
