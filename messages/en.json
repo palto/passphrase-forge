@@ -93,6 +93,30 @@
       "active": "In use",
       "activate": "Use this",
       "details": "{uploaded}, {size, number, integer} kB"
+    },
+    "nav": {
+      "label": "Admin pages",
+      "wordList": "Seed word list",
+      "passphrases": "Prompt test"
+    },
+    "passphrases": {
+      "title": "Prompt test",
+      "help": "Generates passphrases with the prompt the site uses, from random words in the seed word list in use. Nothing is saved.",
+      "prompt": "Prompt",
+      "model": "Model",
+      "count": "Passphrases",
+      "generate": "Generate",
+      "generating": "Generating...",
+      "passphrase": "Passphrase",
+      "seed": "Seed",
+      "checks": "Checks",
+      "passed": "OK",
+      "summary": "{passed, number} / {total, number} pass the checks",
+      "failed": {
+        "number": "Number missing",
+        "capital": "No capital letter",
+        "length": "Not {min}–{max} words"
+      }
     }
   }
 }

@@ -8,17 +8,7 @@ import {
 } from "@/app/passphrase/password-generator";
 import { PhraseBuilderInput } from "@/app/passphrase/phrase-builder";
 
-/**
- * Enhance a single passphrase using AI
- * Pure function that can be used in any environment (web, CLI, etc.)
- */
-export async function aiEnhance(
-  details: PhraseBuilderInput,
-  model: LanguageModel,
-): Promise<PassphraseDetails> {
-  const result = await generateObject({
-    model,
-    system: `
+export const systemPrompt = `
         TÄRKEINTÄ: Säilytä numero täsmälleen samanlaisena! Älä koskaan muuta numeroa sanaksi (esim. "5" ei saa tulla "viisi").
         CRITICAL: Keep the number exactly as-is! Never convert numbers to words (e.g. "5" must NOT become "viisi").
 
@@ -56,7 +46,19 @@ export async function aiEnhance(
         REMEMBER: The original number must appear in the final result in numeric format!
 
         Anna lopullinen teksti JSON-muodossa avaimella "passphrase"
-        `,
+        `;
+
+/**
+ * Enhance a single passphrase using AI
+ * Pure function that can be used in any environment (web, CLI, etc.)
+ */
+export async function aiEnhance(
+  details: PhraseBuilderInput,
+  model: LanguageModel,
+): Promise<PassphraseDetails> {
+  const result = await generateObject({
+    model,
+    system: systemPrompt,
     prompt: details.parts.join(" "),
     schema: z.object({
       passphrase: z.string(),

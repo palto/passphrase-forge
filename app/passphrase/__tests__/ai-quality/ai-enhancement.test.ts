@@ -6,12 +6,16 @@
 import { describe, it, expect } from "vitest";
 import { createGateway } from "@ai-sdk/gateway";
 import { aiEnhance } from "../../ai/core";
+import {
+  checkPassphrase,
+  countWords,
+  MAX_WORD_COUNT,
+  MIN_WORD_COUNT,
+} from "../../ai/checks";
 import { PassphraseDetails } from "../../password-generator";
 
 // Test constants
 const PARALLEL_GENERATIONS = 5;
-const MIN_WORD_COUNT = 4;
-const MAX_WORD_COUNT = 7;
 const TEST_TIMEOUT_MS = 30000;
 
 // Create gateway model for testing
@@ -92,30 +96,27 @@ describe("AI Quality Tests", () => {
           // Assert
           results.forEach((result) => {
             const aiResponse = result.passphrase;
-            const hasOriginalDigit = aiResponse.includes(
+            const checks = checkPassphrase(
+              aiResponse,
               testCase.originalNumbers,
             );
-            const hasCapitalization = /[A-ZÅÄÖ]/.test(aiResponse);
-            const wordCount = aiResponse.split(/[-_\s]/).length;
-            const hasCorrectLength =
-              wordCount >= MIN_WORD_COUNT && wordCount <= MAX_WORD_COUNT;
 
             expect
               .soft(
-                hasOriginalDigit,
+                checks.number,
                 `Passphrase "${aiResponse}" should contain digit "${testCase.originalNumbers}"`,
               )
               .toBe(true);
             expect
               .soft(
-                hasCapitalization,
+                checks.capital,
                 `Passphrase "${aiResponse}" should have capitalization`,
               )
               .toBe(true);
             expect
               .soft(
-                hasCorrectLength,
-                `Passphrase "${aiResponse}" should have ${MIN_WORD_COUNT}-${MAX_WORD_COUNT} words, got ${wordCount}`,
+                checks.length,
+                `Passphrase "${aiResponse}" should have ${MIN_WORD_COUNT}-${MAX_WORD_COUNT} words, got ${countWords(aiResponse)}`,
               )
               .toBe(true);
           });
