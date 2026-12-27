@@ -59,17 +59,8 @@ export class PasswordGenerator {
     const mode = settings.mode || "basic";
 
     // Generate seed parts for the passphrase
-    const { wordCount, digits, stripUmlauts, separator } = settings;
-    const parts = await Promise.all(
-      Array.from({ length: wordCount }, () => this.getRandomWord()),
-    );
-    if (digits > 0) {
-      const numbers = Array.from(
-        { length: digits },
-        () => Math.floor(Math.random() * 9) + 1,
-      );
-      parts.push(numbers.join(""));
-    }
+    const { stripUmlauts, separator } = settings;
+    const parts = await this.generateParts(settings);
 
     // Use a builder strategy based on the requested mode
     const phraseBuilder = getPhraseBuilder(mode);
@@ -85,6 +76,24 @@ export class PasswordGenerator {
       separator,
       passphrase,
     };
+  }
+
+  /** Random words, followed by the digits as one part. */
+  async generateParts({
+    wordCount,
+    digits,
+  }: Pick<GeneratorSettings, "wordCount" | "digits">): Promise<string[]> {
+    const parts = await Promise.all(
+      Array.from({ length: wordCount }, () => this.getRandomWord()),
+    );
+    if (digits > 0) {
+      const numbers = Array.from(
+        { length: digits },
+        () => Math.floor(Math.random() * 9) + 1,
+      );
+      parts.push(numbers.join(""));
+    }
+    return parts;
   }
 
   async generateMultiple(

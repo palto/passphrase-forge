@@ -93,6 +93,30 @@
       "active": "Käytössä",
       "activate": "Ota käyttöön",
       "details": "{uploaded}, {size, number, integer} kt"
+    },
+    "nav": {
+      "label": "Ylläpidon sivut",
+      "wordList": "Siemensanalista",
+      "passphrases": "Kehotteen testaus"
+    },
+    "passphrases": {
+      "title": "Kehotteen testaus",
+      "help": "Luo salalauseita sivuston käyttämällä kehotteella käytössä olevan siemensanalistan satunnaisista sanoista. Mitään ei tallenneta.",
+      "prompt": "Kehote",
+      "model": "Malli",
+      "count": "Salalauseita",
+      "generate": "Luo",
+      "generating": "Luodaan...",
+      "passphrase": "Salalause",
+      "seed": "Siemen",
+      "checks": "Tarkistukset",
+      "passed": "OK",
+      "summary": "{passed, number} / {total, number} läpäisee tarkistukset",
+      "failed": {
+        "number": "Numero puuttuu",
+        "capital": "Ei isoa kirjainta",
+        "length": "Ei {min}–{max} sanaa"
+      }
     }
   }
 }
