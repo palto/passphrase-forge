@@ -55,10 +55,11 @@ export const systemPrompt = `
 export async function aiEnhance(
   details: PhraseBuilderInput,
   model: LanguageModel,
+  system = systemPrompt,
 ): Promise<PassphraseDetails> {
   const result = await generateObject({
     model,
-    system: systemPrompt,
+    system,
     prompt: details.parts.join(" "),
     schema: z.object({
       passphrase: z.string(),
