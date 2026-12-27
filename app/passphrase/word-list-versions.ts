@@ -1,6 +1,11 @@
 import "server-only";
-import { get, head, list, put, type ListBlobResultBlob } from "@vercel/blob";
-import { cacheLife, cacheTag } from "next/cache";
+import {
+  get as getBlob,
+  list,
+  put,
+  type ListBlobResultBlob,
+} from "@vercel/blob";
+import { createClient, get } from "@vercel/global-config";
 
 export type WordListVersion = {
   /** Blob pathname, which identifies the version. */
@@ -10,42 +15,34 @@ export type WordListVersion = {
   readonly uploadedAt: Date;
 };
 
-/** Expire this tag after changing the active version. */
-export const ACTIVE_WORD_LIST_TAG = "active-word-list";
-
 // Each environment has its own versions, so previews can't change production
-const root = `word-lists/${process.env.VERCEL_ENV ?? "development"}`;
-const versionsPrefix = `${root}/versions/`;
-const activePrefix = `${root}/active/`;
+const environment = process.env.VERCEL_ENV ?? "development";
+const versionsPrefix = `word-lists/${environment}/versions/`;
+const activeKey = `active-word-list-${environment}`;
 
 // The word lists are public data, so they can share a public store
 const access = "public";
 
-const isVersionStoreConfigured = () =>
-  !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
-
 /** All uploaded versions, newest first. */
 export async function listVersions(): Promise<WordListVersion[]> {
-  return (await listNewestFirst(versionsPrefix)).map(
-    ({ pathname, size, uploadedAt }) => ({
-      id: pathname,
-      name: versionName(pathname),
-      bytes: size,
-      uploadedAt: new Date(uploadedAt),
-    }),
-  );
-}
-
-/** Pathnames start with a timestamp, so sorting them sorts by age. */
-async function listNewestFirst(prefix: string) {
   const blobs: ListBlobResultBlob[] = [];
   let cursor: string | undefined;
   do {
-    const page = await list({ prefix, cursor });
+    const page = await list({ prefix: versionsPrefix, cursor });
     blobs.push(...page.blobs);
     cursor = page.cursor;
   } while (cursor);
-  return blobs.sort((a, b) => b.pathname.localeCompare(a.pathname));
+  return (
+    blobs
+      // Pathnames start with a timestamp, so sorting them sorts by age
+      .sort((a, b) => b.pathname.localeCompare(a.pathname))
+      .map(({ pathname, size, uploadedAt }) => ({
+        id: pathname,
+        name: versionName(pathname),
+        bytes: size,
+        uploadedAt: new Date(uploadedAt),
+      }))
+  );
 }
 
 /** Stores the words as a new version. It is not taken into use. */
@@ -70,7 +67,7 @@ export async function readVersion(
   id: string,
 ): Promise<{ text: string; url: string; uploadedAt: Date }> {
   assertVersionId(id);
-  const result = await get(id, { access });
+  const result = await getBlob(id, { access });
   if (!result?.stream) throw new Error(`Word list version not found: ${id}`);
   return {
     text: await new Response(result.stream).text(),
@@ -79,46 +76,34 @@ export async function readVersion(
   };
 }
 
-/**
- * Selects the version to generate from. Null selects the original list.
- * Each choice is a new file, because an overwritten public blob can be served
- * from the CDN cache for up to a minute.
- */
-export async function setActiveVersion(id: string | null, now = new Date()) {
-  if (id !== null) {
-    assertVersionId(id);
-    await head(id); // Throws when the version doesn't exist
-  }
-  await put(
-    `${activePrefix}${now.toISOString()}.json`,
-    JSON.stringify({ id }),
+/** Selects the version to generate from. Null selects the original list. */
+export async function setActiveVersion(id: string | null) {
+  // The Global Config SDK can only read
+  const response = await fetch(
+    `https://api.vercel.com/v1/global-config/${createClient(process.env.GLOBAL_CONFIG).connection.id}/items`,
     {
-      access,
-      contentType: "application/json",
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${process.env.VERCEL_ACCESS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        items: [{ operation: "upsert", key: activeKey, value: id }],
+      }),
     },
   );
+  if (!response.ok) throw new Error(await response.text());
 }
 
-// Remote, because the in-memory cache isn't shared between server instances and
-// expiring the tag wouldn't reach the other instances
-async function readActiveVersionId(): Promise<string | null> {
-  "use cache: remote";
-  cacheTag(ACTIVE_WORD_LIST_TAG);
-  cacheLife("max");
-
-  const [newest] = await listNewestFirst(activePrefix);
-  if (!newest) return null;
-  const result = await get(newest.pathname, { access });
-  if (!result?.stream) {
-    throw new Error(`Active word list not readable: ${newest.pathname}`);
-  }
-  const { id } = await new Response(result.stream).json();
-  return id;
-}
-
-/** The version to generate from. Null means the original list. */
-export async function getActiveVersionId(): Promise<string | null> {
-  return isVersionStoreConfigured() ? readActiveVersionId() : null;
+/**
+ * The version to generate from. Null means the original list. A change takes up
+ * to 10 seconds to reach all regions, unless `consistentRead` is set.
+ */
+export async function getActiveVersionId(options?: {
+  consistentRead: boolean;
+}): Promise<string | null> {
+  if (!process.env.GLOBAL_CONFIG) return null;
+  return (await get<string | null>(activeKey, options)) ?? null;
 }
 
 function assertVersionId(id: string) {

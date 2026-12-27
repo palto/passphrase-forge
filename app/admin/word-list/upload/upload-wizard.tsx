@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useLayoutEffect,
-  useState,
-  useTransition,
-  type ChangeEvent,
-} from "react";
+import { useState, useTransition, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -29,14 +24,7 @@ const PREVIEW_COUNT = 20;
 
 type SelectedFile = { name: string; parsed: ParsedFile };
 
-/** Starts over on each visit. Next.js keeps the state of hidden pages. */
 export function UploadWizard() {
-  const [visit, setVisit] = useState(0);
-  useLayoutEffect(() => () => setVisit((previous) => previous + 1), []);
-  return <WizardSteps key={visit} />;
-}
-
-function WizardSteps() {
   const t = useTranslations("Admin.upload");
   const [stepIndex, setStepIndex] = useState(0);
   const [file, setFile] = useState<SelectedFile>();
