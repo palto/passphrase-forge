@@ -12,7 +12,7 @@ vi.mock("@/app/admin/passphrases/actions", () => ({
 beforeEach(() => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <PromptTester modelIds={["openai/gpt-4.1", "openai/gpt-4o"]} />
+      <PromptTester modelIds={["openai/gpt-4.1", "openai/gpt-6-luna"]} />
     </NextIntlClientProvider>,
   );
 });
@@ -37,13 +37,13 @@ it("shows the passphrases with their seeds and failed checks", async () => {
       name: "kuu-loistaa kuu, 3 Number missing, No capital letter, Not 4–7 words",
     }),
   ).toBeInTheDocument();
-  expect(generateSamples).toHaveBeenCalledWith("openai/gpt-4o", 10);
+  expect(generateSamples).toHaveBeenCalledWith("openai/gpt-6-luna", 10);
 });
 
 it("keeps earlier runs for comparing models", async () => {
   vi.mocked(generateSamples).mockResolvedValue([]);
   generate();
-  await screen.findByRole("heading", { name: "openai/gpt-4o" });
+  await screen.findByRole("heading", { name: "openai/gpt-6-luna" });
 
   fireEvent.change(screen.getByLabelText("Model"), {
     target: { value: "openai/gpt-4.1" },
@@ -56,6 +56,6 @@ it("keeps earlier runs for comparing models", async () => {
   await screen.findByRole("heading", { name: "openai/gpt-4.1" });
   expect(
     screen.getAllByRole("heading").map(({ textContent }) => textContent),
-  ).toEqual(["openai/gpt-4.1", "openai/gpt-4o"]);
+  ).toEqual(["openai/gpt-4.1", "openai/gpt-6-luna"]);
   expect(generateSamples).toHaveBeenLastCalledWith("openai/gpt-4.1", 3);
 });

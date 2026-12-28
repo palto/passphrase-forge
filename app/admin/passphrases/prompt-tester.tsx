@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/native-select";
 
 /** The model the site generates with. */
-const DEFAULT_MODEL = "openai/gpt-4o";
+const DEFAULT_MODEL = "openai/gpt-6-luna";
 const MAX_COUNT = 50;
 
 type Run = { modelId: string; samples: Sample[] };

@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       },
     });
     const enhancedResult = await passwordGenerator.generateDetails({
-      mode: "gpt-4o",
+      mode: "gpt-6-luna",
     });
     return NextResponse.json({ password: enhancedResult.passphrase });
   }

@@ -44,7 +44,7 @@ it("runs the prompt with the chosen model and returns the seeds", async () => {
 it("makes no model calls for non-admins", async () => {
   signedInAs("member");
 
-  await expect(generateSamples("openai/gpt-4o", 1)).rejects.toThrow(
+  await expect(generateSamples("openai/gpt-6-luna", 1)).rejects.toThrow(
     "NEXT_HTTP_ERROR_FALLBACK;404",
   );
   expect(aiEnhance).not.toHaveBeenCalled();
