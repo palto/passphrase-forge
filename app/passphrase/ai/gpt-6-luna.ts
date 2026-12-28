@@ -4,33 +4,33 @@ import { aiEnhance } from "@/app/passphrase/ai/core";
 import type { PhraseBuilderInput } from "@/app/passphrase/phrase-builder";
 
 /**
- * Cached GPT-4o model instance
+ * Cached GPT-6 Luna model instance
  * Lazy initialized on first use to avoid unnecessary gateway creation
  */
-let cachedGpt4oModel: LanguageModel | null = null;
+let cachedGpt6LunaModel: LanguageModel | null = null;
 
 /**
- * Get or create the GPT-4o model instance
+ * Get or create the GPT-6 Luna model instance
  * Uses singleton pattern to reuse the model across all calls
  */
-function getGpt4oModel(): LanguageModel {
-  if (!cachedGpt4oModel) {
+function getGpt6LunaModel(): LanguageModel {
+  if (!cachedGpt6LunaModel) {
     const gateway = createGateway({
       // OIDC authentication is automatic on Vercel deployments
       // Locally, authentication is handled via vercel env pull
     });
-    cachedGpt4oModel = gateway("openai/gpt-4o");
+    cachedGpt6LunaModel = gateway("openai/gpt-6-luna");
   }
-  return cachedGpt4oModel;
+  return cachedGpt6LunaModel;
 }
 
 /**
- * Enhance a passphrase using GPT-4o
+ * Enhance a passphrase using GPT-6 Luna
  * Gateway and model are created once and cached for reuse
  */
-export async function enhanceWithGpt4o(
+export async function enhanceWithGpt6Luna(
   details: PhraseBuilderInput,
 ): Promise<string> {
-  const model = getGpt4oModel();
+  const model = getGpt6LunaModel();
   return (await aiEnhance(details, model)).passphrase;
 }

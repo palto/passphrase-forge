@@ -44,7 +44,7 @@ program
             passphrases = await passwordGenerator.generateMultiple(
               currentBatchSize,
               {
-                mode: "gpt-4o",
+                mode: "gpt-6-luna",
                 stripUmlauts: false,
               },
             );

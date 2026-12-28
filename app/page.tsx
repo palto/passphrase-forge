@@ -109,6 +109,6 @@ async function generatePasswords(settings: GeneratorSettings) {
   const passwordGenerator = await getPasswordGenerator();
   return passwordGenerator.generateMultiple(PASSPHRASE_COUNT, {
     ...settings,
-    mode: "gpt-4o",
+    mode: "gpt-6-luna",
   });
 }
