@@ -13,7 +13,7 @@ beforeEach(() => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <PromptTester
-        modelIds={["openai/gpt-4.1", "openai/gpt-4o"]}
+        modelIds={["openai/gpt-4.1", "openai/gpt-6-luna"]}
         livePrompt="Live rules"
       />
     </NextIntlClientProvider>,
@@ -53,7 +53,7 @@ it("shows both passphrases for each seed with their failed checks", async () => 
     }),
   ).toBeInTheDocument();
   expect(comparePrompts).toHaveBeenCalledWith(
-    "openai/gpt-4o",
+    "openai/gpt-6-luna",
     10,
     "Draft rules",
   );
@@ -72,7 +72,7 @@ it("keeps earlier runs with the draft they used", async () => {
   vi.mocked(comparePrompts).mockResolvedValue([]);
   writeDraft("First draft");
   compare();
-  await screen.findByRole("heading", { name: "openai/gpt-4o" });
+  await screen.findByRole("heading", { name: "openai/gpt-6-luna" });
 
   writeDraft("Second draft");
   fireEvent.change(screen.getByLabelText("Model"), {
@@ -83,6 +83,6 @@ it("keeps earlier runs with the draft they used", async () => {
 
   expect(
     screen.getAllByRole("heading").map(({ textContent }) => textContent),
-  ).toEqual(["openai/gpt-4.1", "openai/gpt-4o"]);
+  ).toEqual(["openai/gpt-4.1", "openai/gpt-6-luna"]);
   expect(screen.getByText("First draft")).toBeInTheDocument();
 });

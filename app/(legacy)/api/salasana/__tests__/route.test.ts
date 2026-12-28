@@ -77,7 +77,7 @@ describe("GET /api/salasana", () => {
       expect(data).toEqual({ password: mockAiPassword });
       expect(getPasswordGenerator).toHaveBeenCalledOnce();
       expect(mockGenerator.generateDetails).toHaveBeenCalledWith({
-        mode: "gpt-4o",
+        mode: "gpt-6-luna",
       });
     });
   });

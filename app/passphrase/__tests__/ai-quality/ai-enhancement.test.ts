@@ -23,7 +23,7 @@ const gateway = createGateway({
   // OIDC authentication is automatic on Vercel deployments
   // Locally, authentication is handled via vercel env pull
 });
-const model = gateway("openai/gpt-4o");
+const model = gateway("openai/gpt-6-luna");
 
 // Skip all AI tests if not explicitly enabled
 const skipAITests = process.env.RUN_AI_TESTS !== "true";

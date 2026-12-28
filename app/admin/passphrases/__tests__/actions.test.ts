@@ -43,7 +43,7 @@ it("runs both prompts on the same seeds with the chosen model", async () => {
 it("makes no model calls for non-admins", async () => {
   signedInAs("member");
 
-  await expect(comparePrompts("openai/gpt-4o", 1, "draft")).rejects.toThrow(
+  await expect(comparePrompts("openai/gpt-6-luna", 1, "draft")).rejects.toThrow(
     "NEXT_HTTP_ERROR_FALLBACK;404",
   );
   expect(aiEnhance).not.toHaveBeenCalled();

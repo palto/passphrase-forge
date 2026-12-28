@@ -22,8 +22,8 @@ program
   .option("--json", "Output as JSON")
   .option(
     "-m, --mode <type>",
-    "Generation mode: basic, gpt-4o, gpt-4.1, or gpt-oss-120b",
-    "gpt-4o",
+    "Generation mode: basic, gpt-6-luna, gpt-4.1, or gpt-oss-120b",
+    "gpt-6-luna",
   )
   .action(async (options) => {
     try {

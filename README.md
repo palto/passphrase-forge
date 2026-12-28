@@ -7,7 +7,7 @@ A secure and memorable passphrase generator that uses words from the official Ko
 ## Features
 
 - 🇫🇮 **Kotus Wordlist Foundation**: Uses official Finnish language words from Kotus (Institute for the Languages of Finland) as seed material
-- 🤖 **AI-Generated Memorability**: Transforms seed words into grammatically correct, easy-to-remember Finnish sentences using OpenAI GPT-4o
+- 🤖 **AI-Generated Memorability**: Transforms seed words into grammatically correct, easy-to-remember Finnish sentences using OpenAI GPT-6 Luna
 - 🌍 **Internationalization**: Supports Finnish and English languages
 - 🌙 **Dark Mode**: Toggle between light and dark themes
 - 📱 **Responsive Design**: Optimized for both desktop and mobile devices
@@ -71,7 +71,7 @@ npm run dev
 - **Framework**: Next.js 16 with App Router + React Compiler
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS + Flowbite React
-- **AI**: OpenAI GPT-4o
+- **AI**: OpenAI GPT-6 Luna
 - **Internationalization**: next-intl
 - **Data Fetching**: SWR
 - **Deployment**: Vercel
