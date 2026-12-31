@@ -22,7 +22,7 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 ## Things to know
 
 - `/api/salasana` (`app/(legacy)/`) keeps the old site's API working for existing callers: `{ "password": "..." }`, without AI unless `?ai=true`
-- `npm run test:ai` makes real, paid model calls. It is the only automated test of prompt quality, so it is the one to run after changing the prompt or model. `/admin/passphrases` runs the prompt with any AI Gateway language model for reading the results, with the same checks (`app/passphrase/ai/checks.ts`)
+- `npm run test:ai` makes real, paid model calls. It is the only automated test of prompt quality, so it is the one to run after changing the prompt or model. `/admin/passphrases` compares a draft prompt with the live one on the same seed words, using any AI Gateway language model and the same checks (`app/passphrase/ai/checks.ts`)
 - `CHANGELOG.md` is shown to users in the app, next to the version from `package.json`. Versions are `YYYY.minor.patch`
 - UI text lives in both `messages/fi.json` and `messages/en.json`
 - The Node.js major version is set in `.nvmrc`, `package.json` and `.github/workflows/ci.yml`

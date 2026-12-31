@@ -1,61 +1,88 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { generateSamples } from "@/app/admin/passphrases/actions";
+import { comparePrompts } from "@/app/admin/passphrases/actions";
 import { PromptTester } from "@/app/admin/passphrases/prompt-tester";
 import messages from "@/messages/en.json";
 
 vi.mock("@/app/admin/passphrases/actions", () => ({
-  generateSamples: vi.fn(),
+  comparePrompts: vi.fn(),
 }));
 
 beforeEach(() => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <PromptTester modelIds={["openai/gpt-4.1", "openai/gpt-6-luna"]} />
+      <PromptTester
+        modelIds={["openai/gpt-4.1", "openai/gpt-6-luna"]}
+        livePrompt="Live rules"
+      />
     </NextIntlClientProvider>,
   );
 });
 afterEach(cleanup);
 
-const generate = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+const compare = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+const draftBox = () => screen.getByLabelText("Draft prompt");
+const writeDraft = (value: string) =>
+  fireEvent.change(draftBox(), { target: { value } });
 
-it("shows the passphrases with their seeds and failed checks", async () => {
-  vi.mocked(generateSamples).mockResolvedValue([
-    { seed: ["yö", "5"], passphrase: "Yö-on-5-tuntia" },
-    { seed: ["kuu", "3"], passphrase: "kuu-loistaa" },
+it("shows both passphrases for each seed with their failed checks", async () => {
+  vi.mocked(comparePrompts).mockResolvedValue([
+    { seed: ["yö", "5"], live: "Yö-on-5-tuntia", draft: "yö-kestää" },
+    {
+      seed: ["kuu", "3"],
+      live: "Kuu-loistaa-3-yötä",
+      draft: "3-Kuuta-on-yössä",
+    },
   ]);
-  generate();
+  writeDraft("Draft rules");
+  compare();
 
-  expect(await screen.findByText("1 / 2 pass the checks")).toBeInTheDocument();
   expect(
-    screen.getByRole("row", { name: "Yö-on-5-tuntia yö, 5 OK" }),
+    await screen.findByRole("columnheader", {
+      name: "Live prompt 2 / 2 pass the checks",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("columnheader", { name: "Draft 1 / 2 pass the checks" }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("row", {
-      name: "kuu-loistaa kuu, 3 Number missing, No capital letter, Not 4–7 words",
+      name: "yö, 5 Yö-on-5-tuntia yö-kestää Number missing, No capital letter, Not 4–7 words",
     }),
   ).toBeInTheDocument();
-  expect(generateSamples).toHaveBeenCalledWith("openai/gpt-6-luna", 10);
+  expect(comparePrompts).toHaveBeenCalledWith(
+    "openai/gpt-6-luna",
+    10,
+    "Draft rules",
+  );
 });
 
-it("keeps earlier runs for comparing models", async () => {
-  vi.mocked(generateSamples).mockResolvedValue([]);
-  generate();
+it("starts from the live prompt and can return to it", () => {
+  expect(draftBox()).toHaveValue("Live rules");
+
+  writeDraft("Draft rules");
+  fireEvent.click(screen.getByRole("button", { name: "Reset to live prompt" }));
+
+  expect(draftBox()).toHaveValue("Live rules");
+});
+
+it("keeps earlier runs with the draft they used", async () => {
+  vi.mocked(comparePrompts).mockResolvedValue([]);
+  writeDraft("First draft");
+  compare();
   await screen.findByRole("heading", { name: "openai/gpt-6-luna" });
 
+  writeDraft("Second draft");
   fireEvent.change(screen.getByLabelText("Model"), {
     target: { value: "openai/gpt-4.1" },
   });
-  fireEvent.change(screen.getByLabelText("Passphrases"), {
-    target: { value: "3" },
-  });
-  generate();
-
+  compare();
   await screen.findByRole("heading", { name: "openai/gpt-4.1" });
+
   expect(
     screen.getAllByRole("heading").map(({ textContent }) => textContent),
   ).toEqual(["openai/gpt-4.1", "openai/gpt-6-luna"]);
-  expect(generateSamples).toHaveBeenLastCalledWith("openai/gpt-4.1", 3);
+  expect(screen.getByText("First draft")).toBeInTheDocument();
 });

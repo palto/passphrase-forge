@@ -16,17 +16,15 @@ export default async function PassphrasesPage() {
     .sort();
 
   return (
-    <main className="flex items-center flex-col pt-4 pb-4 space-y-4 mx-auto max-w-lg px-4">
+    <main className="flex items-center flex-col pt-4 pb-4 space-y-4 mx-auto max-w-4xl px-4">
       <h1 className="text-2xl">{t("title")}</h1>
       <AdminNav current="passphrases" />
       <p className="w-full text-sm">{t("help")}</p>
-      <section className="w-full space-y-2">
-        <h2 className="text-xl">{t("prompt")}</h2>
-        <pre className="max-h-80 overflow-y-auto rounded-md border p-3 text-xs whitespace-pre-line">
-          {systemPrompt.trim()}
-        </pre>
-      </section>
-      <PromptTester modelIds={modelIds} />
+      <PromptTester
+        modelIds={modelIds}
+        // Without the indentation of the source code
+        livePrompt={systemPrompt.trim().replace(/^ +/gm, "")}
+      />
     </main>
   );
 }

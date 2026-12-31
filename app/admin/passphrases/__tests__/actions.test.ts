@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { withAuth } from "@workos-inc/authkit-nextjs";
-import { generateSamples } from "@/app/admin/passphrases/actions";
+import { comparePrompts } from "@/app/admin/passphrases/actions";
 import { aiEnhance } from "@/app/passphrase/ai/core";
 import { PasswordGenerator } from "@/app/passphrase/password-generator";
 
@@ -18,33 +18,32 @@ const signedInAs = (role?: string) =>
 beforeEach(() => {
   vi.mocked(aiEnhance)
     .mockReset()
-    .mockImplementation(async (details) => ({
+    .mockImplementation(async (details, _model, system = "live") => ({
       ...details,
-      passphrase: "Yö-on-1-pitkä",
+      passphrase: `${system}: ${details.parts.join("-")}`,
     }));
 });
 
-it("runs the prompt with the chosen model and returns the seeds", async () => {
+it("runs both prompts on the same seeds with the chosen model", async () => {
   signedInAs("admin");
 
-  const samples = await generateSamples("openai/gpt-4.1", 2);
+  const samples = await comparePrompts("openai/gpt-4.1", 2, "draft");
 
-  expect(samples).toEqual(
-    Array(2).fill({
-      seed: ["yö", "yö", "yö", expect.stringMatching(/^[1-9]$/)],
-      passphrase: "Yö-on-1-pitkä",
-    }),
-  );
-  expect(aiEnhance).toHaveBeenCalledWith(
-    { parts: samples[0].seed, separator: "-" },
-    expect.objectContaining({ modelId: "openai/gpt-4.1" }),
+  expect(samples).toHaveLength(2);
+  for (const { seed, live, draft } of samples) {
+    expect(seed).toEqual(["yö", "yö", "yö", expect.stringMatching(/^[1-9]$/)]);
+    expect(live).toBe(`live: ${seed.join("-")}`);
+    expect(draft).toBe(`draft: ${seed.join("-")}`);
+  }
+  expect(vi.mocked(aiEnhance).mock.calls.map(([, model]) => model)).toEqual(
+    Array(4).fill(expect.objectContaining({ modelId: "openai/gpt-4.1" })),
   );
 });
 
 it("makes no model calls for non-admins", async () => {
   signedInAs("member");
 
-  await expect(generateSamples("openai/gpt-6-luna", 1)).rejects.toThrow(
+  await expect(comparePrompts("openai/gpt-6-luna", 1, "draft")).rejects.toThrow(
     "NEXT_HTTP_ERROR_FALLBACK;404",
   );
   expect(aiEnhance).not.toHaveBeenCalled();
