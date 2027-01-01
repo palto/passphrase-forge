@@ -2,15 +2,20 @@
 
 import { gateway } from "@ai-sdk/gateway";
 import { requireAdmin } from "@/app/admin/require-admin";
-import { aiEnhance } from "@/app/passphrase/ai/core";
+import { aiEnhance, type ReasoningLevel } from "@/app/passphrase/ai/core";
 import { defaultGeneratorSettings } from "@/app/passphrase/password-generator";
 import { getPasswordGenerator } from "@/app/passphrase/server";
 
+export type Result = {
+  /** Keeps umlauts, as in the pre-generated file. */
+  readonly passphrase: string;
+  readonly seconds: number;
+};
+
 export type Sample = {
   readonly seed: string[];
-  /** Passphrases keep umlauts, as in the pre-generated file. */
-  readonly live: string;
-  readonly draft: string;
+  readonly live: Result;
+  readonly draft: Result;
 };
 
 /** Runs the live prompt and the draft on the same random seed words. */
@@ -18,6 +23,7 @@ export async function comparePrompts(
   modelId: string,
   count: number,
   draftPrompt: string,
+  reasoning: { live: ReasoningLevel; draft: ReasoningLevel },
 ): Promise<Sample[]> {
   await requireAdmin();
 
@@ -29,10 +35,18 @@ export async function comparePrompts(
       const seed = await generator.generateParts(defaultGeneratorSettings);
       const details = { parts: seed, separator };
       const [live, draft] = await Promise.all([
-        aiEnhance(details, model),
-        aiEnhance(details, model, draftPrompt),
+        timed(() => aiEnhance(details, model, undefined, reasoning.live)),
+        timed(() => aiEnhance(details, model, draftPrompt, reasoning.draft)),
       ]);
-      return { seed, live: live.passphrase, draft: draft.passphrase };
+      return { seed, live, draft };
     }),
   );
+}
+
+async function timed(
+  generate: () => Promise<{ passphrase: string }>,
+): Promise<Result> {
+  const start = performance.now();
+  const { passphrase } = await generate();
+  return { passphrase, seconds: (performance.now() - start) / 1000 };
 }

@@ -101,11 +101,18 @@
     },
     "passphrases": {
       "title": "Kehotteen testaus",
-      "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla. Mitään ei tallenneta, ja sivusto käyttää edelleen omaa kehotettaan.",
+      "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla, ja ajattelun taso voi olla eri. Sivusto käyttää oletustasoa. Mitään ei tallenneta, ja sivusto käyttää edelleen omaa kehotettaan.",
       "model": "Malli",
+      "level": {
+        "live": "Ajattelu, sivuston kehote",
+        "draft": "Ajattelu, luonnos",
+        "default": "Oletus"
+      },
       "count": "Salalauseita",
       "seed": "Siemen",
       "summary": "{passed, number} / {total, number} läpäisee tarkistukset",
+      "speed": "Ajattelu: {level}, mediaani {seconds, number, ::.0} s",
+      "seconds": "{seconds, number, ::.0} s",
       "draftPrompt": "Kehotteen luonnos",
       "reset": "Palauta sivuston kehote",
       "compare": "Vertaa",
