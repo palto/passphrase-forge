@@ -3,11 +3,13 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { comparePrompts, type Sample } from "@/app/admin/passphrases/actions";
+import type { TestModel } from "@/app/admin/passphrases/models";
 import {
   checkPassphrase,
   MAX_WORD_COUNT,
   MIN_WORD_COUNT,
 } from "@/app/passphrase/ai/checks";
+import type { ReasoningLevel } from "@/app/passphrase/ai/core";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,18 +23,32 @@ import { Textarea } from "@/components/ui/textarea";
 const DEFAULT_MODEL = "openai/gpt-6-luna";
 const MAX_COUNT = 50;
 
-type Run = { modelId: string; draftPrompt: string; samples: Sample[] };
+const DEFAULT_LEVELS: Levels = {
+  live: "provider-default",
+  draft: "provider-default",
+};
+
+const prompts = ["live", "draft"] as const;
+
+type Levels = Record<(typeof prompts)[number], ReasoningLevel>;
+type Run = {
+  modelId: string;
+  draftPrompt: string;
+  levels: Levels;
+  samples: Sample[];
+};
 
 export function PromptTester({
-  modelIds,
+  models,
   livePrompt,
 }: {
-  modelIds: string[];
+  models: TestModel[];
   livePrompt: string;
 }) {
   const t = useTranslations("Admin.passphrases");
   const [draftPrompt, setDraftPrompt] = useState(livePrompt);
   const [modelId, setModelId] = useState(DEFAULT_MODEL);
+  const [levels, setLevels] = useState(DEFAULT_LEVELS);
   const [count, setCount] = useState("10");
   const [runs, setRuns] = useState<Run[]>([]);
   // Errors thrown in a transition show the error page
@@ -41,8 +57,16 @@ export function PromptTester({
   function compare(event: FormEvent) {
     event.preventDefault();
     startTransition(async () => {
-      const samples = await comparePrompts(modelId, Number(count), draftPrompt);
-      setRuns((previous) => [{ modelId, draftPrompt, samples }, ...previous]);
+      const samples = await comparePrompts(
+        modelId,
+        Number(count),
+        draftPrompt,
+        levels,
+      );
+      setRuns((previous) => [
+        { modelId, draftPrompt, levels, samples },
+        ...previous,
+      ]);
     });
   }
 
@@ -70,21 +94,51 @@ export function PromptTester({
             onChange={(event) => setDraftPrompt(event.target.value)}
           />
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 space-y-2">
             <Label htmlFor="model">{t("model")}</Label>
             <NativeSelect
               id="model"
               value={modelId}
-              onChange={(event) => setModelId(event.target.value)}
+              onChange={(event) => {
+                setModelId(event.target.value);
+                // Models support different levels
+                setLevels(DEFAULT_LEVELS);
+              }}
             >
-              {modelIds.map((id) => (
+              {models.map(({ id }) => (
                 <NativeSelectOption key={id} value={id}>
                   {id}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
           </div>
+          {prompts.map((prompt) => (
+            <div key={prompt} className="space-y-2">
+              <Label htmlFor={`${prompt}-level`}>{t(`level.${prompt}`)}</Label>
+              <NativeSelect
+                id={`${prompt}-level`}
+                value={levels[prompt]}
+                onChange={(event) =>
+                  setLevels({
+                    ...levels,
+                    [prompt]: event.target.value as ReasoningLevel,
+                  })
+                }
+              >
+                <NativeSelectOption value="provider-default">
+                  {t("level.default")}
+                </NativeSelectOption>
+                {models
+                  .find(({ id }) => id === modelId)
+                  ?.levels.map((level) => (
+                    <NativeSelectOption key={level} value={level}>
+                      {level}
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+            </div>
+          ))}
           <div className="w-24 shrink-0 space-y-2">
             <Label htmlFor="count">{t("count")}</Label>
             <Input
@@ -111,16 +165,14 @@ export function PromptTester({
   );
 }
 
-const prompts = ["live", "draft"] as const;
-
 function RunResult({ run }: { run: Run }) {
   const t = useTranslations("Admin.passphrases");
   const rows = run.samples.map(({ seed, live, draft }) => {
     const number = seed[seed.length - 1];
     return {
       seed,
-      live: { passphrase: live, failed: failedChecks(live, number) },
-      draft: { passphrase: draft, failed: failedChecks(draft, number) },
+      live: { ...live, failed: failedChecks(live.passphrase, number) },
+      draft: { ...draft, failed: failedChecks(draft.passphrase, number) },
     };
   });
 
@@ -147,6 +199,15 @@ function RunResult({ run }: { run: Run }) {
                     total: rows.length,
                   })}
                 </p>
+                <p className="font-normal">
+                  {t("speed", {
+                    level:
+                      run.levels[prompt] === "provider-default"
+                        ? t("level.default")
+                        : run.levels[prompt],
+                    seconds: median(rows.map((row) => row[prompt].seconds)),
+                  })}
+                </p>
               </th>
             ))}
           </tr>
@@ -159,7 +220,10 @@ function RunResult({ run }: { run: Run }) {
               </td>
               {prompts.map((prompt) => (
                 <td key={prompt} className="py-1 pr-4 wrap-anywhere">
-                  {row[prompt].passphrase}
+                  {row[prompt].passphrase}{" "}
+                  <span className="whitespace-nowrap text-muted-foreground">
+                    {t("seconds", { seconds: row[prompt].seconds })}
+                  </span>
                   {row[prompt].failed.length > 0 && (
                     <p className="text-destructive">
                       {row[prompt].failed
@@ -187,4 +251,8 @@ function failedChecks(passphrase: string, number: string) {
   return (["number", "capital", "length"] as const).filter(
     (check) => !checks[check],
   );
+}
+
+function median(values: number[]) {
+  return values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 }

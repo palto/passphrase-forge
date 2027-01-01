@@ -1,4 +1,8 @@
-import { generateObject, LanguageModel } from "ai";
+import {
+  generateObject,
+  type LanguageModel,
+  type LanguageModelCallOptions,
+} from "ai";
 import { z } from "zod";
 import {
   defaultGeneratorSettings,
@@ -52,6 +56,9 @@ hiippailla fagotti ullakkohuone 4 → Soittaja hiipi ullakolle 4 kertaa
 kettu postilaatikko 27 → Kettu tyhjensi yöllä 27 postilaatikkoa
 pesukone sukka ahne 318 → Ahne pesukone söi 318 sukkaa`;
 
+/** How much a model thinks before it answers. */
+export type ReasoningLevel = NonNullable<LanguageModelCallOptions["reasoning"]>;
+
 /**
  * Enhance a single passphrase using AI
  * Pure function that can be used in any environment (web, CLI, etc.)
@@ -60,10 +67,12 @@ export async function aiEnhance(
   details: PhraseBuilderInput,
   model: LanguageModel,
   system = systemPrompt,
+  reasoning?: ReasoningLevel,
 ): Promise<PassphraseDetails> {
   const result = await generateObject({
     model,
     system,
+    reasoning,
     prompt: details.parts.join(" "),
     schema: z.object({
       passphrase: z.string(),
