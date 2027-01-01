@@ -1,15 +1,20 @@
 "use server";
 
 import { gateway } from "@ai-sdk/gateway";
+import { wrapLanguageModel } from "ai";
+import { judge, type Verdict } from "@/app/admin/passphrases/judge";
 import { requireAdmin } from "@/app/admin/require-admin";
 import { aiEnhance, type ReasoningLevel } from "@/app/passphrase/ai/core";
 import { defaultGeneratorSettings } from "@/app/passphrase/password-generator";
+import type { PhraseBuilderInput } from "@/app/passphrase/phrase-builder";
 import { getPasswordGenerator } from "@/app/passphrase/server";
 
 export type Result = {
   /** Keeps umlauts, as in the pre-generated file. */
   readonly passphrase: string;
   readonly seconds: number;
+  /** In US dollars. */
+  readonly cost: number;
 };
 
 export type Sample = {
@@ -28,25 +33,68 @@ export async function comparePrompts(
   await requireAdmin();
 
   const generator = await getPasswordGenerator();
-  const model = gateway(modelId);
   const { separator } = defaultGeneratorSettings;
   return Promise.all(
     Array.from({ length: count }, async () => {
       const seed = await generator.generateParts(defaultGeneratorSettings);
       const details = { parts: seed, separator };
       const [live, draft] = await Promise.all([
-        timed(() => aiEnhance(details, model, undefined, reasoning.live)),
-        timed(() => aiEnhance(details, model, draftPrompt, reasoning.draft)),
+        measure(modelId, details, undefined, reasoning.live),
+        measure(modelId, details, draftPrompt, reasoning.draft),
       ]);
       return { seed, live, draft };
     }),
   );
 }
 
-async function timed(
-  generate: () => Promise<{ passphrase: string }>,
+/** Seeds in one call to the judge, to have few calls open at once. */
+const JUDGE_BATCH = 10;
+
+/** Judges the Finnish of both passphrases of each sample. */
+export async function judgeSamples(
+  samples: Sample[],
+): Promise<{ live: Verdict; draft: Verdict }[]> {
+  await requireAdmin();
+
+  const batches = Array.from(
+    { length: Math.ceil(samples.length / JUDGE_BATCH) },
+    (_, index) => samples.slice(index * JUDGE_BATCH, (index + 1) * JUDGE_BATCH),
+  );
+  const verdicts = await Promise.all(
+    batches.map((batch) =>
+      judge(
+        batch.flatMap(({ seed, live, draft }) => [
+          { seed, passphrase: live.passphrase },
+          { seed, passphrase: draft.passphrase },
+        ]),
+      ),
+    ),
+  );
+  const all = verdicts.flat();
+  return samples.map((_, index) => ({
+    live: all[index * 2],
+    draft: all[index * 2 + 1],
+  }));
+}
+
+async function measure(
+  modelId: string,
+  details: PhraseBuilderInput,
+  system: string | undefined,
+  reasoning: ReasoningLevel,
 ): Promise<Result> {
+  let cost = 0;
+  const model = wrapLanguageModel({
+    model: gateway(modelId),
+    middleware: {
+      wrapGenerate: async ({ doGenerate }) => {
+        const result = await doGenerate();
+        cost = Number(result.providerMetadata?.gateway?.cost);
+        return result;
+      },
+    },
+  });
   const start = performance.now();
-  const { passphrase } = await generate();
-  return { passphrase, seconds: (performance.now() - start) / 1000 };
+  const { passphrase } = await aiEnhance(details, model, system, reasoning);
+  return { passphrase, seconds: (performance.now() - start) / 1000, cost };
 }

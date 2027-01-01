@@ -2,7 +2,12 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { comparePrompts, type Sample } from "@/app/admin/passphrases/actions";
+import {
+  comparePrompts,
+  judgeSamples,
+  type Sample,
+} from "@/app/admin/passphrases/actions";
+import type { Verdict } from "@/app/admin/passphrases/judge";
 import type { TestModel } from "@/app/admin/passphrases/models";
 import {
   checkPassphrase,
@@ -11,6 +16,16 @@ import {
 } from "@/app/passphrase/ai/checks";
 import type { ReasoningLevel } from "@/app/passphrase/ai/core";
 import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -95,23 +110,46 @@ export function PromptTester({
           />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-0 space-y-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Label htmlFor="model">{t("model")}</Label>
-            <NativeSelect
-              id="model"
+            <Combobox
+              items={models.map(({ id }) => id)}
               value={modelId}
-              onChange={(event) => {
-                setModelId(event.target.value);
+              onValueChange={(id) => {
+                if (!id) return;
+                setModelId(id);
                 // Models support different levels
                 setLevels(DEFAULT_LEVELS);
               }}
             >
-              {models.map(({ id }) => (
-                <NativeSelectOption key={id} value={id}>
-                  {id}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              <ComboboxTrigger
+                id="model"
+                render={
+                  <Button
+                    variant="outline"
+                    className="w-72 max-w-full justify-between font-normal"
+                  />
+                }
+              >
+                <span className="truncate">
+                  <ComboboxValue />
+                </span>
+              </ComboboxTrigger>
+              <ComboboxContent>
+                <ComboboxInput
+                  showTrigger={false}
+                  placeholder={t("searchModels")}
+                />
+                <ComboboxEmpty>{t("noModels")}</ComboboxEmpty>
+                <ComboboxList>
+                  {(id: string) => (
+                    <ComboboxItem key={id} value={id}>
+                      {id}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
           </div>
           {prompts.map((prompt) => (
             <div key={prompt} className="space-y-2">
@@ -167,12 +205,23 @@ export function PromptTester({
 
 function RunResult({ run }: { run: Run }) {
   const t = useTranslations("Admin.passphrases");
-  const rows = run.samples.map(({ seed, live, draft }) => {
+  const [verdicts, setVerdicts] =
+    useState<Awaited<ReturnType<typeof judgeSamples>>>();
+  const [isPending, startTransition] = useTransition();
+  const rows = run.samples.map(({ seed, live, draft }, index) => {
     const number = seed[seed.length - 1];
     return {
       seed,
-      live: { ...live, failed: failedChecks(live.passphrase, number) },
-      draft: { ...draft, failed: failedChecks(draft.passphrase, number) },
+      live: {
+        ...live,
+        failed: failedChecks(live.passphrase, number),
+        verdict: verdicts?.[index].live,
+      },
+      draft: {
+        ...draft,
+        failed: failedChecks(draft.passphrase, number),
+        verdict: verdicts?.[index].draft,
+      },
     };
   });
 
@@ -185,6 +234,20 @@ function RunResult({ run }: { run: Run }) {
           {run.draftPrompt}
         </p>
       </details>
+      {!verdicts && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isPending}
+          onClick={() =>
+            startTransition(async () => {
+              setVerdicts(await judgeSamples(run.samples));
+            })
+          }
+        >
+          {t(isPending ? "judging" : "judge")}
+        </Button>
+      )}
       <table className="w-full table-fixed text-sm">
         <thead className="text-left align-top text-muted-foreground">
           <tr>
@@ -208,6 +271,26 @@ function RunResult({ run }: { run: Run }) {
                     seconds: median(rows.map((row) => row[prompt].seconds)),
                   })}
                 </p>
+                <p className="font-normal">
+                  {t("cost", {
+                    cost: average(rows.map((row) => row[prompt].cost)) * 1000,
+                  })}
+                </p>
+                {verdicts && (
+                  <p className="font-normal">
+                    {t("quality", {
+                      good: average(
+                        rows.map(({ [prompt]: { failed, verdict } }) =>
+                          !failed.length && isGood(verdict) ? 1 : 0,
+                        ),
+                      ),
+                      related: average(
+                        rows.map((row) => row[prompt].verdict?.related ?? 0),
+                      ),
+                      total: rows[0].seed.length - 1,
+                    })}
+                  </p>
+                )}
               </th>
             ))}
           </tr>
@@ -236,6 +319,11 @@ function RunResult({ run }: { run: Run }) {
                         .join(", ")}
                     </p>
                   )}
+                  {row[prompt].verdict && !isGood(row[prompt].verdict) && (
+                    <p className="text-destructive">
+                      {row[prompt].verdict.comment}
+                    </p>
+                  )}
                 </td>
               ))}
             </tr>
@@ -251,6 +339,15 @@ function failedChecks(passphrase: string, number: string) {
   return (["number", "capital", "length"] as const).filter(
     (check) => !checks[check],
   );
+}
+
+/** Correct Finnish that makes sense and uses everyday words. */
+function isGood(verdict?: Verdict) {
+  return verdict && verdict.grammar && verdict.sense && verdict.easy;
+}
+
+function average(values: number[]) {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 function median(values: number[]) {

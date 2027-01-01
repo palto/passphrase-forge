@@ -1,12 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { comparePrompts } from "@/app/admin/passphrases/actions";
+import { comparePrompts, judgeSamples } from "@/app/admin/passphrases/actions";
 import { PromptTester } from "@/app/admin/passphrases/prompt-tester";
 import messages from "@/messages/en.json";
 
 vi.mock("@/app/admin/passphrases/actions", () => ({
   comparePrompts: vi.fn(),
+  judgeSamples: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -27,6 +35,15 @@ afterEach(cleanup);
 const compare = () =>
   fireEvent.click(screen.getByRole("button", { name: "Compare" }));
 const draftBox = () => screen.getByLabelText("Draft prompt");
+const chooseModel = async (search: string, id: string) => {
+  fireEvent.click(screen.getByLabelText("Model"));
+  fireEvent.change(await screen.findByPlaceholderText("Search models"), {
+    target: { value: search },
+  });
+  const list = within(screen.getByRole("listbox"));
+  await waitFor(() => expect(list.getAllByRole("option")).toHaveLength(1));
+  fireEvent.click(list.getByRole("option", { name: id }));
+};
 const draftLevel = () => screen.getByLabelText("Thinking, draft");
 const writeDraft = (value: string) =>
   fireEvent.change(draftBox(), { target: { value } });
@@ -35,13 +52,13 @@ it("shows both passphrases for each seed with their failed checks", async () => 
   vi.mocked(comparePrompts).mockResolvedValue([
     {
       seed: ["yö", "5"],
-      live: { passphrase: "Yö-on-5-tuntia", seconds: 3.04 },
-      draft: { passphrase: "yö-kestää", seconds: 0.8 },
+      live: { passphrase: "Yö-on-5-tuntia", seconds: 3.04, cost: 0.0002 },
+      draft: { passphrase: "yö-kestää", seconds: 0.8, cost: 0.00002 },
     },
     {
       seed: ["kuu", "3"],
-      live: { passphrase: "Kuu-loistaa-3-yötä", seconds: 2 },
-      draft: { passphrase: "3-Kuuta-on-yössä", seconds: 0.7 },
+      live: { passphrase: "Kuu-loistaa-3-yötä", seconds: 2, cost: 0.0001 },
+      draft: { passphrase: "3-Kuuta-on-yössä", seconds: 0.7, cost: 0.00004 },
     },
   ]);
   writeDraft("Draft rules");
@@ -50,12 +67,12 @@ it("shows both passphrases for each seed with their failed checks", async () => 
 
   expect(
     await screen.findByRole("columnheader", {
-      name: "Live prompt 2 / 2 pass the checks Thinking: Default, median 3.0 s",
+      name: "Live prompt 2 / 2 pass the checks Thinking: Default, median 3.0 s $0.15 per 1,000",
     }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("columnheader", {
-      name: "Draft 1 / 2 pass the checks Thinking: none, median 0.8 s",
+      name: "Draft 1 / 2 pass the checks Thinking: none, median 0.8 s $0.03 per 1,000",
     }),
   ).toBeInTheDocument();
   expect(
@@ -87,9 +104,7 @@ it("keeps earlier runs with the draft they used", async () => {
   await screen.findByRole("heading", { name: "openai/gpt-6-luna" });
 
   writeDraft("Second draft");
-  fireEvent.change(screen.getByLabelText("Model"), {
-    target: { value: "openai/gpt-4.1" },
-  });
+  await chooseModel("4.1", "openai/gpt-4.1");
   compare();
   await screen.findByRole("heading", { name: "openai/gpt-4.1" });
 
@@ -99,14 +114,48 @@ it("keeps earlier runs with the draft they used", async () => {
   expect(screen.getByText("First draft")).toBeInTheDocument();
 });
 
-it("offers the levels of the chosen model", () => {
+it("offers the levels of the chosen model", async () => {
   expect(draftLevel()).toHaveTextContent("Defaultnonelow");
   fireEvent.change(draftLevel(), { target: { value: "low" } });
 
-  fireEvent.change(screen.getByLabelText("Model"), {
-    target: { value: "openai/gpt-4.1" },
-  });
+  await chooseModel("4.1", "openai/gpt-4.1");
 
   expect(draftLevel()).toHaveValue("provider-default");
   expect(draftLevel()).toHaveTextContent(/^Default$/);
+});
+
+it("judges the Finnish of a run on request", async () => {
+  const good = { id: 1, comment: "Hyvä", related: 2 };
+  const verdict = { ...good, grammar: true, sense: true, easy: true };
+  const result = { seconds: 1, cost: 0 };
+  const samples = [
+    {
+      seed: ["yö", "kuu", "5"],
+      live: { ...result, passphrase: "Yö-kesti-5-tuntia" },
+      draft: { ...result, passphrase: "Yö-kuutaa-5-kuu" },
+    },
+  ];
+  vi.mocked(comparePrompts).mockResolvedValue(samples);
+  vi.mocked(judgeSamples).mockResolvedValue([
+    {
+      live: verdict,
+      draft: { ...verdict, grammar: false, comment: "Väärä muoto", related: 1 },
+    },
+  ]);
+  compare();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Judge the Finnish" }),
+  );
+
+  expect(
+    await screen.findByText(
+      "Good Finnish 100%, recognisable seed words 2.0 of 2",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("Good Finnish 0%, recognisable seed words 1.0 of 2"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Väärä muoto")).toBeInTheDocument();
+  expect(screen.queryByText("Hyvä")).not.toBeInTheDocument();
+  expect(judgeSamples).toHaveBeenCalledWith(samples);
 });
