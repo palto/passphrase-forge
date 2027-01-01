@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   comparePrompts,
   judgeSamples,
+  saveSetup,
   type Sample,
 } from "@/app/admin/passphrases/actions";
 import type { Verdict } from "@/app/admin/passphrases/judge";
@@ -15,6 +16,7 @@ import {
   MIN_WORD_COUNT,
 } from "@/app/passphrase/ai/checks";
 import type { ReasoningLevel } from "@/app/passphrase/ai/core";
+import type { LiveSetup } from "@/app/passphrase/live-setup";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -34,8 +36,6 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 
-/** The model the site generates with. */
-const DEFAULT_MODEL = "openai/gpt-6-luna";
 const MAX_COUNT = 50;
 
 const DEFAULT_LEVELS: Levels = {
@@ -55,19 +55,27 @@ type Run = {
 
 export function PromptTester({
   models,
-  livePrompt,
+  liveSetup,
 }: {
   models: TestModel[];
-  livePrompt: string;
+  liveSetup: LiveSetup;
 }) {
   const t = useTranslations("Admin.passphrases");
-  const [draftPrompt, setDraftPrompt] = useState(livePrompt);
-  const [modelId, setModelId] = useState(DEFAULT_MODEL);
-  const [levels, setLevels] = useState(DEFAULT_LEVELS);
+  const [draftPrompt, setDraftPrompt] = useState(liveSetup.prompt);
+  const [modelId, setModelId] = useState(liveSetup.modelId);
+  const [levels, setLevels] = useState<Levels>({
+    live: liveSetup.reasoning,
+    draft: liveSetup.reasoning,
+  });
   const [count, setCount] = useState("10");
   const [runs, setRuns] = useState<Run[]>([]);
   // Errors thrown in a transition show the error page
   const [isPending, startTransition] = useTransition();
+  const [isSaving, startSaving] = useTransition();
+  const isLive =
+    draftPrompt === liveSetup.prompt &&
+    modelId === liveSetup.modelId &&
+    levels.draft === liveSetup.reasoning;
 
   function compare(event: FormEvent) {
     event.preventDefault();
@@ -95,8 +103,8 @@ export function PromptTester({
               type="button"
               variant="outline"
               size="sm"
-              disabled={draftPrompt === livePrompt}
-              onClick={() => setDraftPrompt(livePrompt)}
+              disabled={draftPrompt === liveSetup.prompt}
+              onClick={() => setDraftPrompt(liveSetup.prompt)}
             >
               {t("reset")}
             </Button>
@@ -192,6 +200,33 @@ export function PromptTester({
           <Button type="submit" disabled={isPending}>
             {t(isPending ? "comparing" : "compare")}
           </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSaving || isLive || !draftPrompt.trim()}
+            onClick={() =>
+              startSaving(() =>
+                saveSetup({
+                  modelId,
+                  prompt: draftPrompt,
+                  reasoning: levels.draft,
+                }),
+              )
+            }
+          >
+            {t(isSaving ? "saving" : "save")}
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {t("inUse", {
+              model: liveSetup.modelId,
+              level:
+                liveSetup.reasoning === "provider-default"
+                  ? t("level.default")
+                  : liveSetup.reasoning,
+            })}
+          </p>
         </div>
       </form>
 

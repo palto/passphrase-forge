@@ -16,6 +16,7 @@ import {
 } from "@/app/passphrase/settings-cookie";
 import { cookies } from "next/headers";
 import { captureServerSide } from "@/posthog/PostHogClient";
+import { getLivePhraseBuilder } from "@/app/passphrase/live-setup";
 import { getPasswordGenerator } from "@/app/passphrase/server";
 import {
   getRandomPregenerated,
@@ -107,8 +108,9 @@ async function generatePasswords(settings: GeneratorSettings) {
     },
   });
   const passwordGenerator = await getPasswordGenerator();
-  return passwordGenerator.generateMultiple(PASSPHRASE_COUNT, {
-    ...settings,
-    mode: "gpt-6-luna",
-  });
+  return passwordGenerator.generateMultiple(
+    PASSPHRASE_COUNT,
+    settings,
+    await getLivePhraseBuilder(),
+  );
 }

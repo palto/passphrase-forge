@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getLivePhraseBuilder } from "@/app/passphrase/live-setup";
 import { getPasswordGenerator } from "@/app/passphrase/server";
 import { captureServerSide } from "@/posthog/PostHogClient";
 
@@ -54,9 +55,10 @@ export async function GET(request: NextRequest) {
         generator_settings: undefined,
       },
     });
-    const enhancedResult = await passwordGenerator.generateDetails({
-      mode: "gpt-6-luna",
-    });
+    const enhancedResult = await passwordGenerator.generateDetails(
+      undefined,
+      await getLivePhraseBuilder(),
+    );
     return NextResponse.json({ password: enhancedResult.passphrase });
   }
 

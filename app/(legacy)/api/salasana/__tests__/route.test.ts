@@ -7,6 +7,10 @@ vi.mock("@/app/passphrase/server", () => ({
   getPasswordGenerator: vi.fn(),
 }));
 
+vi.mock("@/app/passphrase/live-setup", () => ({
+  getLivePhraseBuilder: async () => "live builder",
+}));
+
 import { getPasswordGenerator } from "@/app/passphrase/server";
 import type { PasswordGenerator } from "@/app/passphrase/password-generator";
 
@@ -76,9 +80,10 @@ describe("GET /api/salasana", () => {
       expect(response.status).toBe(200);
       expect(data).toEqual({ password: mockAiPassword });
       expect(getPasswordGenerator).toHaveBeenCalledOnce();
-      expect(mockGenerator.generateDetails).toHaveBeenCalledWith({
-        mode: "gpt-6-luna",
-      });
+      expect(mockGenerator.generateDetails).toHaveBeenCalledWith(
+        undefined,
+        "live builder",
+      );
     });
   });
 
