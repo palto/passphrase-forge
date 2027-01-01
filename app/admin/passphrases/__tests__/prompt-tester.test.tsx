@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { comparePrompts } from "@/app/admin/passphrases/actions";
+import { comparePrompts, judgeSamples } from "@/app/admin/passphrases/actions";
 import { PromptTester } from "@/app/admin/passphrases/prompt-tester";
 import messages from "@/messages/en.json";
 
 vi.mock("@/app/admin/passphrases/actions", () => ({
   comparePrompts: vi.fn(),
+  judgeSamples: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -35,13 +36,13 @@ it("shows both passphrases for each seed with their failed checks", async () => 
   vi.mocked(comparePrompts).mockResolvedValue([
     {
       seed: ["yö", "5"],
-      live: { passphrase: "Yö-on-5-tuntia", seconds: 3.04 },
-      draft: { passphrase: "yö-kestää", seconds: 0.8 },
+      live: { passphrase: "Yö-on-5-tuntia", seconds: 3.04, cost: 0.0002 },
+      draft: { passphrase: "yö-kestää", seconds: 0.8, cost: 0.00002 },
     },
     {
       seed: ["kuu", "3"],
-      live: { passphrase: "Kuu-loistaa-3-yötä", seconds: 2 },
-      draft: { passphrase: "3-Kuuta-on-yössä", seconds: 0.7 },
+      live: { passphrase: "Kuu-loistaa-3-yötä", seconds: 2, cost: 0.0001 },
+      draft: { passphrase: "3-Kuuta-on-yössä", seconds: 0.7, cost: 0.00004 },
     },
   ]);
   writeDraft("Draft rules");
@@ -50,12 +51,12 @@ it("shows both passphrases for each seed with their failed checks", async () => 
 
   expect(
     await screen.findByRole("columnheader", {
-      name: "Live prompt 2 / 2 pass the checks Thinking: Default, median 3.0 s",
+      name: "Live prompt 2 / 2 pass the checks Thinking: Default, median 3.0 s $0.15 per 1,000",
     }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("columnheader", {
-      name: "Draft 1 / 2 pass the checks Thinking: none, median 0.8 s",
+      name: "Draft 1 / 2 pass the checks Thinking: none, median 0.8 s $0.03 per 1,000",
     }),
   ).toBeInTheDocument();
   expect(
@@ -109,4 +110,40 @@ it("offers the levels of the chosen model", () => {
 
   expect(draftLevel()).toHaveValue("provider-default");
   expect(draftLevel()).toHaveTextContent(/^Default$/);
+});
+
+it("judges the Finnish of a run on request", async () => {
+  const good = { id: 1, comment: "Hyvä", related: 2 };
+  const verdict = { ...good, grammar: true, sense: true, easy: true };
+  const result = { seconds: 1, cost: 0 };
+  const samples = [
+    {
+      seed: ["yö", "kuu", "5"],
+      live: { ...result, passphrase: "Yö-kesti-5-tuntia" },
+      draft: { ...result, passphrase: "Yö-kuutaa-5-kuu" },
+    },
+  ];
+  vi.mocked(comparePrompts).mockResolvedValue(samples);
+  vi.mocked(judgeSamples).mockResolvedValue([
+    {
+      live: verdict,
+      draft: { ...verdict, grammar: false, comment: "Väärä muoto", related: 1 },
+    },
+  ]);
+  compare();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Judge the Finnish" }),
+  );
+
+  expect(
+    await screen.findByText(
+      "Good Finnish 100%, recognisable seed words 2.0 of 2",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("Good Finnish 0%, recognisable seed words 1.0 of 2"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Väärä muoto")).toBeInTheDocument();
+  expect(screen.queryByText("Hyvä")).not.toBeInTheDocument();
+  expect(judgeSamples).toHaveBeenCalledWith(samples);
 });

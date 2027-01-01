@@ -1,10 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { withAuth } from "@workos-inc/authkit-nextjs";
-import { comparePrompts } from "@/app/admin/passphrases/actions";
+import {
+  comparePrompts,
+  judgeSamples,
+  type Sample,
+} from "@/app/admin/passphrases/actions";
+import { judge } from "@/app/admin/passphrases/judge";
 import { aiEnhance } from "@/app/passphrase/ai/core";
 import { PasswordGenerator } from "@/app/passphrase/password-generator";
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({ withAuth: vi.fn() }));
+vi.mock("@/app/admin/passphrases/judge", () => ({ judge: vi.fn() }));
 vi.mock("@/app/passphrase/ai/core", () => ({ aiEnhance: vi.fn() }));
 vi.mock("@/app/passphrase/server", () => ({
   getPasswordGenerator: async () => PasswordGenerator.fromText("yö"),
@@ -65,4 +71,48 @@ it("makes no model calls for non-admins", async () => {
     }),
   ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   expect(aiEnhance).not.toHaveBeenCalled();
+});
+
+const sample = (index: number): Sample => ({
+  seed: ["yö", String(index)],
+  live: { passphrase: `live ${index}`, seconds: 1, cost: 0 },
+  draft: { passphrase: `draft ${index}`, seconds: 1, cost: 0 },
+});
+
+it("gives each passphrase its own verdict across batches", async () => {
+  signedInAs("admin");
+  vi.mocked(judge).mockImplementation(async (passphrases) =>
+    passphrases.map(({ passphrase }, index) => ({
+      id: index + 1,
+      comment: passphrase,
+      grammar: true,
+      sense: true,
+      easy: true,
+      related: 1,
+    })),
+  );
+
+  const verdicts = await judgeSamples(
+    Array.from({ length: 12 }, (_, index) => sample(index)),
+  );
+
+  expect(judge).toHaveBeenCalledTimes(2);
+  expect(
+    verdicts.map(({ live, draft }) => [live.comment, draft.comment]),
+  ).toEqual(
+    Array.from({ length: 12 }, (_, index) => [
+      `live ${index}`,
+      `draft ${index}`,
+    ]),
+  );
+});
+
+it("judges nothing for non-admins", async () => {
+  vi.mocked(judge).mockClear();
+  signedInAs("member");
+
+  await expect(judgeSamples([sample(1)])).rejects.toThrow(
+    "NEXT_HTTP_ERROR_FALLBACK;404",
+  );
+  expect(judge).not.toHaveBeenCalled();
 });
