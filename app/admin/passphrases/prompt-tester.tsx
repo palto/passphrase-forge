@@ -16,6 +16,16 @@ import {
 } from "@/app/passphrase/ai/checks";
 import type { ReasoningLevel } from "@/app/passphrase/ai/core";
 import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -100,23 +110,46 @@ export function PromptTester({
           />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-0 space-y-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Label htmlFor="model">{t("model")}</Label>
-            <NativeSelect
-              id="model"
+            <Combobox
+              items={models.map(({ id }) => id)}
               value={modelId}
-              onChange={(event) => {
-                setModelId(event.target.value);
+              onValueChange={(id) => {
+                if (!id) return;
+                setModelId(id);
                 // Models support different levels
                 setLevels(DEFAULT_LEVELS);
               }}
             >
-              {models.map(({ id }) => (
-                <NativeSelectOption key={id} value={id}>
-                  {id}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              <ComboboxTrigger
+                id="model"
+                render={
+                  <Button
+                    variant="outline"
+                    className="w-72 max-w-full justify-between font-normal"
+                  />
+                }
+              >
+                <span className="truncate">
+                  <ComboboxValue />
+                </span>
+              </ComboboxTrigger>
+              <ComboboxContent>
+                <ComboboxInput
+                  showTrigger={false}
+                  placeholder={t("searchModels")}
+                />
+                <ComboboxEmpty>{t("noModels")}</ComboboxEmpty>
+                <ComboboxList>
+                  {(id: string) => (
+                    <ComboboxItem key={id} value={id}>
+                      {id}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
           </div>
           {prompts.map((prompt) => (
             <div key={prompt} className="space-y-2">

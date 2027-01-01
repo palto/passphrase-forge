@@ -103,6 +103,8 @@
       "title": "Prompt test",
       "help": "Compares your draft prompt with the one the site uses, on the same random words from the seed word list in use. Both run with the chosen model, and the thinking level can differ. The site uses the default level. Nothing is saved, and the site keeps using its own prompt.",
       "model": "Model",
+      "searchModels": "Search models",
+      "noModels": "No models found",
       "level": {
         "live": "Thinking, live prompt",
         "draft": "Thinking, draft",

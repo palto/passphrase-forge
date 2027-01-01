@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { comparePrompts, judgeSamples } from "@/app/admin/passphrases/actions";
 import { PromptTester } from "@/app/admin/passphrases/prompt-tester";
@@ -28,6 +35,15 @@ afterEach(cleanup);
 const compare = () =>
   fireEvent.click(screen.getByRole("button", { name: "Compare" }));
 const draftBox = () => screen.getByLabelText("Draft prompt");
+const chooseModel = async (search: string, id: string) => {
+  fireEvent.click(screen.getByLabelText("Model"));
+  fireEvent.change(await screen.findByPlaceholderText("Search models"), {
+    target: { value: search },
+  });
+  const list = within(screen.getByRole("listbox"));
+  await waitFor(() => expect(list.getAllByRole("option")).toHaveLength(1));
+  fireEvent.click(list.getByRole("option", { name: id }));
+};
 const draftLevel = () => screen.getByLabelText("Thinking, draft");
 const writeDraft = (value: string) =>
   fireEvent.change(draftBox(), { target: { value } });
@@ -88,9 +104,7 @@ it("keeps earlier runs with the draft they used", async () => {
   await screen.findByRole("heading", { name: "openai/gpt-6-luna" });
 
   writeDraft("Second draft");
-  fireEvent.change(screen.getByLabelText("Model"), {
-    target: { value: "openai/gpt-4.1" },
-  });
+  await chooseModel("4.1", "openai/gpt-4.1");
   compare();
   await screen.findByRole("heading", { name: "openai/gpt-4.1" });
 
@@ -100,13 +114,11 @@ it("keeps earlier runs with the draft they used", async () => {
   expect(screen.getByText("First draft")).toBeInTheDocument();
 });
 
-it("offers the levels of the chosen model", () => {
+it("offers the levels of the chosen model", async () => {
   expect(draftLevel()).toHaveTextContent("Defaultnonelow");
   fireEvent.change(draftLevel(), { target: { value: "low" } });
 
-  fireEvent.change(screen.getByLabelText("Model"), {
-    target: { value: "openai/gpt-4.1" },
-  });
+  await chooseModel("4.1", "openai/gpt-4.1");
 
   expect(draftLevel()).toHaveValue("provider-default");
   expect(draftLevel()).toHaveTextContent(/^Default$/);

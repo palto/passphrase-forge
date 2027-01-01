@@ -103,6 +103,8 @@
       "title": "Kehotteen testaus",
       "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla, ja ajattelun taso voi olla eri. Sivusto käyttää oletustasoa. Mitään ei tallenneta, ja sivusto käyttää edelleen omaa kehotettaan.",
       "model": "Malli",
+      "searchModels": "Hae malleja",
+      "noModels": "Malleja ei löytynyt",
       "level": {
         "live": "Ajattelu, sivuston kehote",
         "draft": "Ajattelu, luonnos",
