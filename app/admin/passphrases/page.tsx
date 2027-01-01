@@ -20,11 +20,7 @@ export default async function PassphrasesPage() {
       <h1 className="text-2xl">{t("title")}</h1>
       <AdminNav current="passphrases" />
       <p className="w-full text-sm">{t("help")}</p>
-      <PromptTester
-        modelIds={modelIds}
-        // Without the indentation of the source code
-        livePrompt={systemPrompt.trim().replace(/^ +/gm, "")}
-      />
+      <PromptTester modelIds={modelIds} livePrompt={systemPrompt} />
     </main>
   );
 }
