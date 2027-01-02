@@ -28,7 +28,10 @@ const numberFields = [
 
 type Models = Record<(typeof roles)[number], string>;
 type NumberField = (typeof numberFields)[number][0];
-type ShownRun = Run & { models: Models; rules: LoginPasswordRules };
+type ShownRun = Run & {
+  models: { writer: string; proofreader?: string };
+  rules: LoginPasswordRules;
+};
 
 export function PasswordTester({
   modelIds,
@@ -39,6 +42,7 @@ export function PasswordTester({
 }) {
   const t = useTranslations("Admin.loginPasswords");
   const [models, setModels] = useState(defaultModels);
+  const [proofreads, setProofreads] = useState(true);
   // Strings, so that a field can be empty while typing
   const [numbers, setNumbers] = useState<Record<NumberField, string>>({
     count: "10",
@@ -65,13 +69,20 @@ export function PasswordTester({
       specialCharacters: specialCharacters.replace(/\s/g, ""),
       extraInstructions: extraInstructions.trim(),
     };
+    const usedModels = {
+      writer: models.writer,
+      proofreader: proofreads ? models.proofreader : undefined,
+    };
     startTransition(async () => {
       const run = await generateLoginPasswords(
         Number(numbers.count),
-        models,
+        usedModels,
         rules,
       );
-      setRuns((previous) => [{ ...run, models, rules }, ...previous]);
+      setRuns((previous) => [
+        { ...run, models: usedModels, rules },
+        ...previous,
+      ]);
     });
   }
 
@@ -108,6 +119,20 @@ export function PasswordTester({
               />
             </div>
           ))}
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <Label htmlFor="proofreads">{t("proofreads")}</Label>
+            <p id="proofreadsHelp" className="text-sm text-muted-foreground">
+              {t("proofreadsHelp")}
+            </p>
+          </div>
+          <Switch
+            id="proofreads"
+            aria-describedby="proofreadsHelp"
+            checked={proofreads}
+            onCheckedChange={setProofreads}
+          />
         </div>
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
@@ -171,7 +196,7 @@ export function PasswordTester({
 function RunResult({ run }: { run: ShownRun }) {
   const t = useTranslations("Admin.loginPasswords");
   const settings = [
-    ...roles.map((role) => [role, run.models[role]] as const),
+    ...roles.map((role) => [role, run.models[role] ?? t("none")] as const),
     ...(["wordCount", "numberCount", "digits", "maxLength"] as const).map(
       (field) => [field, run.rules[field]] as const,
     ),
@@ -184,8 +209,10 @@ function RunResult({ run }: { run: ShownRun }) {
     <section className="w-full space-y-2">
       <h2 className="text-xl">
         {t("summary", {
-          accepted: run.passwords.filter(({ verdict }) => verdict?.accepted)
-            .length,
+          accepted: run.passwords.filter(
+            ({ problems, verdict }) =>
+              problems.length === 0 && verdict?.accepted !== false,
+          ).length,
           total: run.passwords.length,
           seconds: run.seconds,
           cost: run.cost,

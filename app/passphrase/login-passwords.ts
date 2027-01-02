@@ -260,15 +260,15 @@ export async function proofread(
 export type LoginPassword = Draft & {
   /** As it is typed: without umlauts and spaces. */
   readonly password: string;
-  /** Missing when the sentence has problems, as it is not proofread then. */
+  /** Missing when the sentence has problems or there is no proofreader. */
   readonly verdict?: Verdict;
 };
 
-/** One agent writes the sentences and another model proofreads them. */
+/** One agent writes the sentences and another model can proofread them. */
 export async function createLoginPasswords(
   words: DictionaryWord[],
   count: number,
-  models: { writer: string; proofreader: string },
+  models: { writer: string; proofreader?: string },
   rules: LoginPasswordRules,
 ): Promise<{ passwords: LoginPassword[]; cost: number }> {
   const { drafts, cost } = await writeSentences(
@@ -278,12 +278,13 @@ export async function createLoginPasswords(
     rules,
   );
   const passing = drafts.filter(({ problems }) => problems.length === 0);
-  const proof = passing.length
-    ? await proofread(
-        passing.map(({ sentence }) => sentence),
-        models.proofreader,
-      )
-    : { verdicts: [], cost: 0 };
+  const proof =
+    models.proofreader && passing.length
+      ? await proofread(
+          passing.map(({ sentence }) => sentence),
+          models.proofreader,
+        )
+      : { verdicts: [], cost: 0 };
   return {
     cost: cost + proof.cost,
     passwords: drafts.map((draft) => ({

@@ -1,8 +1,9 @@
-import { expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { generateLoginPasswords } from "@/app/admin/login-passwords/actions";
 import { PasswordTester } from "@/app/admin/login-passwords/password-tester";
+import { defaultRules } from "@/app/passphrase/login-password-rules";
 import messages from "@/messages/en.json";
 
 vi.mock("@/app/admin/login-passwords/actions", () => ({
@@ -18,6 +19,15 @@ vi.stubGlobal(
     disconnect() {}
   },
 );
+
+const models = { writer: "a/writer", proofreader: "b/proofreader" };
+const renderTester = () =>
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <PasswordTester modelIds={Object.values(models)} defaultModels={models} />
+    </NextIntlClientProvider>,
+  );
+afterEach(cleanup);
 
 it("generates with the chosen rules and shows why some were rejected", async () => {
   vi.mocked(generateLoginPasswords).mockResolvedValue({
@@ -43,12 +53,7 @@ it("generates with the chosen rules and shows why some were rejected", async () 
       },
     ],
   });
-  const models = { writer: "a/writer", proofreader: "b/proofreader" };
-  render(
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <PasswordTester modelIds={Object.values(models)} defaultModels={models} />
-    </NextIntlClientProvider>,
-  );
+  renderTester();
 
   const write = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -78,4 +83,32 @@ it("generates with the chosen rules and shows why some were rejected", async () 
     specialCharacters: "!?",
     extraInstructions: "Kirjoita eläimistä.",
   });
+});
+
+it("can leave out proofreading", async () => {
+  vi.mocked(generateLoginPasswords).mockResolvedValue({
+    seconds: 20,
+    cost: 0.1,
+    passwords: [
+      { sentence: "Kissa 5", password: "Kissa5", problems: ["words"] },
+      {
+        sentence: "Leijona näki 5 nuorta",
+        password: "Leijonanaki5nuorta",
+        problems: [],
+      },
+    ],
+  });
+  renderTester();
+
+  fireEvent.click(screen.getByLabelText("Proofread the sentences"));
+  fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+
+  expect(
+    await screen.findByRole("heading", { name: /^1 \/ 2 accepted/ }),
+  ).toBeInTheDocument();
+  expect(generateLoginPasswords).toHaveBeenLastCalledWith(
+    10,
+    { writer: "a/writer", proofreader: undefined },
+    defaultRules,
+  );
 });

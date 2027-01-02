@@ -143,6 +143,8 @@
       "help": "Agentti arpoo sanat Kotuksen sanalistasta ja kirjoittaa niistä lyhyitä lauseita. Koodi tarkistaa säännöt, ja toinen malli oikolukee lauseet. Asetukset koskevat vain tätä sivua, eivät sivuston salalauseita.",
       "writer": "Kirjoittava malli",
       "proofreader": "Oikolukeva malli",
+      "proofreads": "Oikolue lauseet",
+      "proofreadsHelp": "Kun tämä on pois päältä, vain koodi tarkistaa lauseet, joten niissä voi olla kielivirheitä.",
       "count": "Salasanoja",
       "wordCount": "Sanoja",
       "numberCount": "Lukuja",

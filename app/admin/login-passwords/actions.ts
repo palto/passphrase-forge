@@ -14,13 +14,13 @@ const PASSWORDS_PER_AGENT = 10;
 export type Run = {
   readonly passwords: LoginPassword[];
   readonly seconds: number;
-  /** Of both models together, in US dollars. */
+  /** Of all model calls together, in US dollars. */
   readonly cost: number;
 };
 
 export async function generateLoginPasswords(
   count: number,
-  models: { writer: string; proofreader: string },
+  models: { writer: string; proofreader?: string },
   rules: LoginPasswordRules,
 ): Promise<Run> {
   await requireAdmin();

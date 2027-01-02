@@ -143,6 +143,8 @@
       "help": "An agent draws words from the Kotus word list and writes short sentences from them. Code checks the rules, and another model proofreads the sentences. The settings only affect this page, not the passphrases on the site.",
       "writer": "Writing model",
       "proofreader": "Proofreading model",
+      "proofreads": "Proofread the sentences",
+      "proofreadsHelp": "When this is off, only code checks the sentences, so the Finnish can have mistakes.",
       "count": "Passwords",
       "wordCount": "Words",
       "numberCount": "Numbers",
