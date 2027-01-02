@@ -3,6 +3,7 @@ import { ArrayWordSource } from "@/app/passphrase/word-source/array-word-source"
 import {
   getPhraseBuilder,
   type GeneratorMode,
+  type PhraseBuilder,
 } from "@/app/passphrase/phrase-builder";
 
 // Re-export GeneratorMode for external use
@@ -48,23 +49,23 @@ export class PasswordGenerator {
     return details.passphrase;
   }
 
+  /** Uses the builder for the mode in the settings, unless given another. */
   async generateDetails(
     generationSettings?: Partial<GeneratorSettings>,
+    phraseBuilder?: PhraseBuilder,
   ): Promise<PassphraseDetails> {
     const settings = {
       ...this.defaultSettings,
       ...generationSettings,
     };
 
-    const mode = settings.mode || "basic";
-
     // Generate seed parts for the passphrase
     const { stripUmlauts, separator } = settings;
     const parts = await this.generateParts(settings);
 
-    // Use a builder strategy based on the requested mode
-    const phraseBuilder = getPhraseBuilder(mode);
-    let passphrase = await phraseBuilder({ parts, separator });
+    const buildPhrase =
+      phraseBuilder ?? getPhraseBuilder(settings.mode || "basic");
+    let passphrase = await buildPhrase({ parts, separator });
 
     // Post-processing
     passphrase = stripUmlauts
@@ -99,10 +100,11 @@ export class PasswordGenerator {
   async generateMultiple(
     count: number,
     generationSettings?: Partial<GeneratorSettings>,
+    phraseBuilder?: PhraseBuilder,
   ): Promise<PassphraseDetails[]> {
     return Promise.all(
       Array.from({ length: count }, () =>
-        this.generateDetails(generationSettings),
+        this.generateDetails(generationSettings, phraseBuilder),
       ),
     );
   }

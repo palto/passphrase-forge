@@ -5,7 +5,10 @@ import {
   put,
   type ListBlobResultBlob,
 } from "@vercel/blob";
-import { createClient, get } from "@vercel/global-config";
+import {
+  getGlobalConfigValue,
+  setGlobalConfigValue,
+} from "@/lib/global-config";
 
 export type WordListVersion = {
   /** Blob pathname, which identifies the version. */
@@ -78,32 +81,14 @@ export async function readVersion(
 
 /** Selects the version to generate from. Null selects the original list. */
 export async function setActiveVersion(id: string | null) {
-  // The Global Config SDK can only read
-  const response = await fetch(
-    `https://api.vercel.com/v1/global-config/${createClient(process.env.GLOBAL_CONFIG).connection.id}/items`,
-    {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${process.env.VERCEL_ACCESS_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        items: [{ operation: "upsert", key: activeKey, value: id }],
-      }),
-    },
-  );
-  if (!response.ok) throw new Error(await response.text());
+  await setGlobalConfigValue(activeKey, id);
 }
 
-/**
- * The version to generate from. Null means the original list. A change takes up
- * to 10 seconds to reach all regions, unless `consistentRead` is set.
- */
+/** The version to generate from. Null means the original list. */
 export async function getActiveVersionId(options?: {
   consistentRead: boolean;
 }): Promise<string | null> {
-  if (!process.env.GLOBAL_CONFIG) return null;
-  return (await get<string | null>(activeKey, options)) ?? null;
+  return (await getGlobalConfigValue<string>(activeKey, options)) ?? null;
 }
 
 function assertVersionId(id: string) {

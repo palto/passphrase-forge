@@ -101,7 +101,7 @@
     },
     "passphrases": {
       "title": "Prompt test",
-      "help": "Compares your draft prompt with the one the site uses, on the same random words from the seed word list in use. Both run with the chosen model, and the thinking level can differ. The site uses the default level. Nothing is saved, and the site keeps using its own prompt.",
+      "help": "Compares your draft prompt with the one the site uses, on the same random words from the seed word list in use. Both run with the chosen model, and the thinking level can differ. Saving takes the draft, its thinking level and the model into use on the site at once, in place of the earlier ones.",
       "model": "Model",
       "searchModels": "Search models",
       "noModels": "No models found",
@@ -123,6 +123,9 @@
       "reset": "Reset to live prompt",
       "compare": "Compare",
       "comparing": "Comparing...",
+      "save": "Save and take into use",
+      "saving": "Saving...",
+      "inUse": "The site uses {model}, thinking: {level}",
       "live": "Live prompt",
       "draft": "Draft",
       "usedDraft": "Draft used in this run",

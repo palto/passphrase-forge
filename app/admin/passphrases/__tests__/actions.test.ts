@@ -3,15 +3,22 @@ import { withAuth } from "@workos-inc/authkit-nextjs";
 import {
   comparePrompts,
   judgeSamples,
+  saveSetup,
   type Sample,
 } from "@/app/admin/passphrases/actions";
 import { judge } from "@/app/admin/passphrases/judge";
 import { aiEnhance } from "@/app/passphrase/ai/core";
+import { saveLiveSetup } from "@/app/passphrase/live-setup";
 import { PasswordGenerator } from "@/app/passphrase/password-generator";
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({ withAuth: vi.fn() }));
 vi.mock("@/app/admin/passphrases/judge", () => ({ judge: vi.fn() }));
 vi.mock("@/app/passphrase/ai/core", () => ({ aiEnhance: vi.fn() }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@/app/passphrase/live-setup", () => ({
+  getLiveSetup: async () => ({ prompt: "live" }),
+  saveLiveSetup: vi.fn(),
+}));
 vi.mock("@/app/passphrase/server", () => ({
   getPasswordGenerator: async () => PasswordGenerator.fromText("yö"),
 }));
@@ -24,7 +31,7 @@ const signedInAs = (role?: string) =>
 beforeEach(() => {
   vi.mocked(aiEnhance)
     .mockReset()
-    .mockImplementation(async (details, _model, system = "live") => ({
+    .mockImplementation(async (details, _model, system) => ({
       ...details,
       passphrase: `${system}: ${details.parts.join("-")}`,
     }));
@@ -54,10 +61,10 @@ it("runs both prompts on the same seeds with the chosen model", async () => {
       .mock.calls.map(([, , system, reasoning]) => [system, reasoning])
       .sort(),
   ).toEqual([
-    [undefined, "provider-default"],
-    [undefined, "provider-default"],
     ["draft", "none"],
     ["draft", "none"],
+    ["live", "provider-default"],
+    ["live", "provider-default"],
   ]);
 });
 
@@ -115,4 +122,21 @@ it("judges nothing for non-admins", async () => {
     "NEXT_HTTP_ERROR_FALLBACK;404",
   );
   expect(judge).not.toHaveBeenCalled();
+});
+
+it("saves the setup only for admins", async () => {
+  const setup = {
+    modelId: "openai/gpt-6-luna",
+    prompt: "draft",
+    reasoning: "low",
+  } as const;
+  signedInAs("member");
+  await expect(saveSetup(setup)).rejects.toThrow(
+    "NEXT_HTTP_ERROR_FALLBACK;404",
+  );
+  expect(saveLiveSetup).not.toHaveBeenCalled();
+
+  signedInAs("admin");
+  await saveSetup(setup);
+  expect(saveLiveSetup).toHaveBeenCalledWith(setup);
 });

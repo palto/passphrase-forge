@@ -12,8 +12,9 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 ## How generation works
 
 - `PasswordGenerator` picks the random parts, then the builder for `mode` in `app/passphrase/phrase-builder.ts` turns them into a phrase. To add a model, register it there
-- `mode` defaults to `basic` (no AI). The web page, MCP route, legacy `?ai=true` and batch script each hardcode `gpt-6-luna`, and the CLI has it as its default, so switching models means changing all of them
-- All models go through Vercel AI Gateway and share the prompt in `app/passphrase/ai/core.ts`
+- `mode` defaults to `basic` (no AI). The batch script hardcodes `gpt-6-luna` and the CLI has it as its default
+- The web page, MCP route and legacy `?ai=true` use the model, prompt and thinking level saved on `/admin/passphrases` instead of a `mode` (`app/passphrase/live-setup.ts`). They are in Global Config, separately for each environment. Until something is saved, or without `GLOBAL_CONFIG`, they use `gpt-6-luna` and the prompt in the code
+- All models go through Vercel AI Gateway and share the prompt in `app/passphrase/ai/core.ts`, except `gpt-oss-120b` and a saved setup, which have their own
 - The web app, MCP route and `/api/salasana` use the word list version chosen on `/admin`, with separate versions for each environment (`app/passphrase/word-list-versions.ts`). The files are in Vercel Blob and the choice is in Global Config, which is written with `VERCEL_ACCESS_TOKEN`. Without a chosen version or `GLOBAL_CONFIG` they use `NEXT_PUBLIC_WORD_LIST_URL`, which the CLI and batch script always use
 - The first page load serves random lines from the file at `PREGENERATED_PASSPHRASES_URL` when that is set. Only later generations call the AI live
 - `npm run cli:batch` produces that file's format: one passphrase per line, `-` between words, umlauts kept. Separator and umlaut settings are applied when a line is read
@@ -22,7 +23,7 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 ## Things to know
 
 - `/api/salasana` (`app/(legacy)/`) keeps the old site's API working for existing callers: `{ "password": "..." }`, without AI unless `?ai=true`
-- `npm run test:ai` makes real, paid model calls. It is the only automated test of prompt quality, so it is the one to run after changing the prompt or model. `/admin/passphrases` compares a draft prompt with the live one on the same seed words, using any AI Gateway language model, a thinking level for each prompt and the same checks (`app/passphrase/ai/checks.ts`). On request it also has Claude Opus judge the Finnish (`app/admin/passphrases/judge.ts`)
+- `npm run test:ai` makes real, paid model calls. It is the only automated test of prompt quality, so it is the one to run after changing the prompt or model in the code. It does not test a saved setup. `/admin/passphrases` compares a draft prompt with the live one on the same seed words, using any AI Gateway language model, a thinking level for each prompt and the same checks (`app/passphrase/ai/checks.ts`). On request it also has Claude Opus judge the Finnish (`app/admin/passphrases/judge.ts`)
 - `CHANGELOG.md` is shown to users in the app, next to the version from `package.json`. Versions are `YYYY.minor.patch`
 - UI text lives in both `messages/fi.json` and `messages/en.json`
 - The Node.js major version is set in `.nvmrc`, `package.json` and `.github/workflows/ci.yml`

@@ -101,7 +101,7 @@
     },
     "passphrases": {
       "title": "Kehotteen testaus",
-      "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla, ja ajattelun taso voi olla eri. Sivusto käyttää oletustasoa. Mitään ei tallenneta, ja sivusto käyttää edelleen omaa kehotettaan.",
+      "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla, ja ajattelun taso voi olla eri. Tallennus ottaa luonnoksen, sen ajattelun tason ja mallin heti käyttöön sivustolla aiempien tilalle.",
       "model": "Malli",
       "searchModels": "Hae malleja",
       "noModels": "Malleja ei löytynyt",
@@ -123,6 +123,9 @@
       "reset": "Palauta sivuston kehote",
       "compare": "Vertaa",
       "comparing": "Vertaillaan...",
+      "save": "Tallenna ja ota käyttöön",
+      "saving": "Tallennetaan...",
+      "inUse": "Sivusto käyttää mallia {model}, ajattelu: {level}",
       "live": "Sivuston kehote",
       "draft": "Luonnos",
       "usedDraft": "Tässä ajossa käytetty luonnos",

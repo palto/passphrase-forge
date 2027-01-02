@@ -2,9 +2,15 @@
 
 import { gateway } from "@ai-sdk/gateway";
 import { wrapLanguageModel } from "ai";
+import { refresh } from "next/cache";
 import { judge, type Verdict } from "@/app/admin/passphrases/judge";
 import { requireAdmin } from "@/app/admin/require-admin";
 import { aiEnhance, type ReasoningLevel } from "@/app/passphrase/ai/core";
+import {
+  getLiveSetup,
+  saveLiveSetup,
+  type LiveSetup,
+} from "@/app/passphrase/live-setup";
 import { defaultGeneratorSettings } from "@/app/passphrase/password-generator";
 import type { PhraseBuilderInput } from "@/app/passphrase/phrase-builder";
 import { getPasswordGenerator } from "@/app/passphrase/server";
@@ -32,19 +38,29 @@ export async function comparePrompts(
 ): Promise<Sample[]> {
   await requireAdmin();
 
-  const generator = await getPasswordGenerator();
+  const [generator, { prompt: livePrompt }] = await Promise.all([
+    getPasswordGenerator(),
+    getLiveSetup({ consistentRead: true }),
+  ]);
   const { separator } = defaultGeneratorSettings;
   return Promise.all(
     Array.from({ length: count }, async () => {
       const seed = await generator.generateParts(defaultGeneratorSettings);
       const details = { parts: seed, separator };
       const [live, draft] = await Promise.all([
-        measure(modelId, details, undefined, reasoning.live),
+        measure(modelId, details, livePrompt, reasoning.live),
         measure(modelId, details, draftPrompt, reasoning.draft),
       ]);
       return { seed, live, draft };
     }),
   );
+}
+
+/** Takes the setup into use on the site at once. */
+export async function saveSetup(setup: LiveSetup) {
+  await requireAdmin();
+  await saveLiveSetup(setup);
+  refresh();
 }
 
 /** Seeds in one call to the judge, to have few calls open at once. */
@@ -80,7 +96,7 @@ export async function judgeSamples(
 async function measure(
   modelId: string,
   details: PhraseBuilderInput,
-  system: string | undefined,
+  system: string,
   reasoning: ReasoningLevel,
 ): Promise<Result> {
   let cost = 0;

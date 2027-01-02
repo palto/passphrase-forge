@@ -8,13 +8,18 @@ import {
   within,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { comparePrompts, judgeSamples } from "@/app/admin/passphrases/actions";
+import {
+  comparePrompts,
+  judgeSamples,
+  saveSetup,
+} from "@/app/admin/passphrases/actions";
 import { PromptTester } from "@/app/admin/passphrases/prompt-tester";
 import messages from "@/messages/en.json";
 
 vi.mock("@/app/admin/passphrases/actions", () => ({
   comparePrompts: vi.fn(),
   judgeSamples: vi.fn(),
+  saveSetup: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -25,7 +30,11 @@ beforeEach(() => {
           { id: "openai/gpt-4.1", levels: [] },
           { id: "openai/gpt-6-luna", levels: ["none", "low"] },
         ]}
-        livePrompt="Live rules"
+        liveSetup={{
+          modelId: "openai/gpt-6-luna",
+          prompt: "Live rules",
+          reasoning: "provider-default",
+        }}
       />
     </NextIntlClientProvider>,
   );
@@ -158,4 +167,21 @@ it("judges the Finnish of a run on request", async () => {
   expect(screen.getByText("Väärä muoto")).toBeInTheDocument();
   expect(screen.queryByText("Hyvä")).not.toBeInTheDocument();
   expect(judgeSamples).toHaveBeenCalledWith(samples);
+});
+
+it("saves the draft with its model and thinking level", async () => {
+  const save = screen.getByRole("button", { name: "Save and take into use" });
+  expect(save).toBeDisabled();
+
+  writeDraft("Draft rules");
+  fireEvent.change(draftLevel(), { target: { value: "low" } });
+  fireEvent.click(save);
+
+  await waitFor(() =>
+    expect(saveSetup).toHaveBeenCalledWith({
+      modelId: "openai/gpt-6-luna",
+      prompt: "Draft rules",
+      reasoning: "low",
+    }),
+  );
 });
