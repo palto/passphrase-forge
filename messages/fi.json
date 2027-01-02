@@ -177,6 +177,22 @@
         "long": "Liian pitkä",
         "simple": "Peräkkäisiä merkkejä",
         "drawn": "Alle kaksi arvottua sanaa"
+      },
+      "log": {
+        "title": "Agentin työvaiheet",
+        "agent": "Agentti {number, number}",
+        "waiting": "Odotetaan agenttia...",
+        "thinking": "Ajattelu",
+        "draw": "Arpoi {count, number} sanaa {poolSize, number} sanasta: {type}, {min, number}–{max, number} kirjainta",
+        "pattern": "lauseke {pattern}",
+        "macSafe": "ei peräkkäisiä merkkejä",
+        "check": "Tarkisti lauseet: {passed, number} / {total, number} kelpaa",
+        "proofread": "Oikoluku: {count, plural, one {# lause} other {# lausetta}}",
+        "wordTypes": {
+          "substantiivi": "substantiivit",
+          "verbi": "verbit",
+          "adjektiivi": "adjektiivit"
+        }
       }
     }
   }

@@ -6,6 +6,11 @@ import {
   generateLoginPasswords,
   type Run,
 } from "@/app/admin/login-passwords/actions";
+import {
+  addProgress,
+  AgentLog,
+  type AgentLogs,
+} from "@/app/admin/login-passwords/agent-log";
 import { ModelSelect } from "@/app/admin/model-select";
 import {
   defaultRules,
@@ -32,6 +37,7 @@ type NumberField =
 type ShownRun = Run & {
   models: { writer: string; proofreader?: string };
   rules: LoginPasswordRules;
+  logs: AgentLogs;
 };
 
 export function PasswordTester({
@@ -57,6 +63,7 @@ export function PasswordTester({
   const [specialCharacters, setSpecialCharacters] = useState("");
   const [extraInstructions, setExtraInstructions] = useState("");
   const [runs, setRuns] = useState<ShownRun[]>([]);
+  const [logs, setLogs] = useState<AgentLogs>([]);
   // Errors thrown in a transition show the error page
   const [isPending, startTransition] = useTransition();
 
@@ -77,15 +84,25 @@ export function PasswordTester({
       proofreader: proofreads ? models.proofreader : undefined,
     };
     startTransition(async () => {
-      const run = await generateLoginPasswords(
+      const events = await generateLoginPasswords(
         Number(numbers.count),
         usedModels,
         rules,
       );
-      setRuns((previous) => [
-        { ...run, models: usedModels, rules },
-        ...previous,
-      ]);
+      let logs: AgentLogs = [];
+      setLogs(logs);
+      const reader = events.getReader();
+      while (true) {
+        const { done, value: event } = await reader.read();
+        if (done) break;
+        if (event.type === "progress") {
+          logs = addProgress(logs, event.agent, event.progress);
+          setLogs(logs);
+        } else {
+          const run = { ...event.run, models: usedModels, rules, logs };
+          setRuns((previous) => [run, ...previous]);
+        }
+      }
     });
   }
 
@@ -204,6 +221,12 @@ export function PasswordTester({
         </Button>
       </form>
 
+      {isPending && (
+        <section className="w-full space-y-2">
+          <h2 className="text-xl">{t("log.title")}</h2>
+          <AgentLog logs={logs} />
+        </section>
+      )}
       {runs.map((run, index) => (
         // Runs are only added to the start, so this number stays the same
         <RunResult key={runs.length - index} run={run} />
@@ -250,6 +273,12 @@ function RunResult({ run }: { run: ShownRun }) {
             </div>
           ))}
         </dl>
+      </details>
+      <details className="text-sm">
+        <summary>{t("log.title")}</summary>
+        <div className="mt-2">
+          <AgentLog logs={run.logs} />
+        </div>
       </details>
       <table className="w-full table-fixed text-sm">
         <thead className="text-left text-muted-foreground">

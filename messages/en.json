@@ -177,6 +177,22 @@
         "long": "Too long",
         "simple": "Consecutive characters",
         "drawn": "Fewer than two drawn words"
+      },
+      "log": {
+        "title": "How the agent works",
+        "agent": "Agent {number, number}",
+        "waiting": "Waiting for the agent...",
+        "thinking": "Thinking",
+        "draw": "Drew {count, number} of {poolSize, number} words: {type}, {min, number}–{max, number} letters",
+        "pattern": "pattern {pattern}",
+        "macSafe": "no consecutive characters",
+        "check": "Checked sentences: {passed, number} / {total, number} pass",
+        "proofread": "Proofreading {count, plural, one {# sentence} other {# sentences}}",
+        "wordTypes": {
+          "substantiivi": "nouns",
+          "verbi": "verbs",
+          "adjektiivi": "adjectives"
+        }
       }
     }
   }

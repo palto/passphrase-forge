@@ -19,17 +19,37 @@ const models = { writer: "a/writer", proofreader: "b/proofreader" };
 it("splits the passwords between agents and adds up the cost", async () => {
   signedInAs("admin");
   const password = { sentence: "Yö", password: "Yo", problems: [] };
-  vi.mocked(createLoginPasswords).mockResolvedValue({
-    passwords: [password],
-    cost: 0.25,
-  });
+  const progress = { type: "proofread", count: 1 } as const;
+  vi.mocked(createLoginPasswords).mockImplementation(
+    async (_words, _count, _models, _rules, onProgress) => {
+      onProgress?.(progress);
+      return { passwords: [password], cost: 0.25 };
+    },
+  );
 
-  const run = await generateLoginPasswords(25, models, defaultRules);
+  const stream = await generateLoginPasswords(25, models, defaultRules);
+  const events = await Array.fromAsync(stream);
 
   expect(vi.mocked(createLoginPasswords).mock.calls).toEqual(
-    [10, 10, 5].map((count) => [[], count, models, defaultRules]),
+    [10, 10, 5].map((count) => [
+      [],
+      count,
+      models,
+      defaultRules,
+      expect.any(Function),
+    ]),
   );
-  expect(run).toMatchObject({ passwords: Array(3).fill(password), cost: 0.75 });
+  expect(events).toEqual([
+    ...[0, 1, 2].map((agent) => ({ type: "progress", agent, progress })),
+    {
+      type: "done",
+      run: {
+        passwords: Array(3).fill(password),
+        cost: 0.75,
+        seconds: expect.any(Number),
+      },
+    },
+  ]);
 });
 
 it("generates nothing for other users", async () => {

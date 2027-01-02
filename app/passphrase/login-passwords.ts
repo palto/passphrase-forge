@@ -2,12 +2,14 @@ import { randomInt } from "crypto";
 import { readFile } from "fs/promises";
 import path from "path";
 import {
-  generateText,
   isStepCount,
   Output,
+  streamText,
   tool,
   ToolLoopAgent,
   type ProviderMetadata,
+  type TextStreamPart,
+  type ToolSet,
 } from "ai";
 import { gateway } from "@ai-sdk/gateway";
 import { z } from "zod";
@@ -114,6 +116,51 @@ export function filterWords(
     .map(({ word }) => word);
 }
 
+/** What happens while the passwords are being made. */
+export type Progress =
+  /** A piece of text that continues the previous piece. */
+  | { readonly type: "thinking"; readonly text: string }
+  | {
+      readonly type: "draw";
+      readonly filter: z.infer<typeof wordFilterSchema>;
+      readonly poolSize: number;
+      readonly words: string[];
+    }
+  | { readonly type: "check"; readonly drafts: Draft[] }
+  | { readonly type: "proofread"; readonly count: number };
+
+type OnProgress = (progress: Progress) => void;
+
+/**
+ * Asks for a summary of the thinking, which these providers leave out by
+ * default. Claude 4.6 and older don't leave it out, and not all of them accept
+ * the setting.
+ */
+function getThinkingOptions(modelId: string) {
+  return {
+    openai: { reasoningSummary: "auto" },
+    ...(!/claude-\w+-4(\.[0-6])?$/.test(modelId) && {
+      anthropic: { thinking: { type: "adaptive", display: "summarized" } },
+    }),
+  };
+}
+
+/** Reads the whole stream, so that the results of the call are ready. */
+async function reportThinking<TOOLS extends ToolSet>(
+  stream: AsyncIterable<TextStreamPart<TOOLS>>,
+  onProgress: OnProgress,
+) {
+  for await (const part of stream) {
+    if (part.type === "error") throw part.error;
+    if (part.type === "reasoning-delta" && part.text) {
+      onProgress({ type: "thinking", text: part.text });
+    }
+    if (part.type === "reasoning-end") {
+      onProgress({ type: "thinking", text: "\n\n" });
+    }
+  }
+}
+
 export type Draft = {
   readonly sentence: string;
   /** Empty when the sentence passes. */
@@ -126,6 +173,7 @@ export async function writeSentences(
   count: number,
   modelId: string,
   rules: LoginPasswordRules,
+  onProgress: OnProgress,
 ): Promise<{ drafts: Draft[]; cost: number }> {
   const rows = Array.from({ length: count }, () =>
     Array.from({ length: rules.numberCount }, () => drawNumber(rules)),
@@ -135,6 +183,7 @@ export async function writeSentences(
   const agent = new ToolLoopAgent({
     model: gateway(modelId),
     instructions: getInstructions(rules),
+    providerOptions: getThinkingOptions(modelId),
     stopWhen: isStepCount(15),
     tools: {
       drawWords: tool({
@@ -150,7 +199,9 @@ export async function writeSentences(
             ? Array.from({ length: count }, () => pool[randomInt(pool.length)])
             : [];
           picked.forEach((word) => drawn.add(word));
-          return { poolSize: pool.length, words: picked };
+          const result = { poolSize: pool.length, words: picked };
+          onProgress({ type: "draw", filter, ...result });
+          return result;
         },
       }),
       checkSentences: tool({
@@ -161,14 +212,17 @@ export async function writeSentences(
             z.object({ row: z.number(), sentence: z.string() }),
           ),
         }),
-        execute: async ({ sentences }) =>
-          sentences.map(({ row, sentence }) => ({
+        execute: async ({ sentences }) => {
+          const drafts = sentences.map(({ row, sentence }) => ({
             sentence,
             problems: findProblems(sentence, rows[row - 1] ?? [], rules),
             violations: rules.blockSimple
               ? findMacRuleViolations(sentence)
               : [],
-          })),
+          }));
+          onProgress({ type: "check", drafts });
+          return drafts;
+        },
       }),
     },
     output: Output.object({
@@ -188,14 +242,16 @@ export async function writeSentences(
     }),
   });
 
-  const { output, steps } = await agent.generate({
+  const result = await agent.stream({
     prompt: rows
       .map((numbers, i) => `${i + 1}. ${numbers.join(", ")}`)
       .join("\n"),
   });
+  await reportThinking(result.stream, onProgress);
+  const output = await result.output;
 
   return {
-    cost: getCost(steps),
+    cost: getCost(await result.steps),
     drafts: output.sentences.map(({ row, sentence, drawnWords }) => {
       const used = new Set(drawnWords.filter((word) => drawn.has(word)));
       return {
@@ -234,9 +290,12 @@ export type Verdict = { readonly accepted: boolean; readonly comment: string };
 export async function proofread(
   sentences: string[],
   modelId: string,
+  onProgress: OnProgress,
 ): Promise<{ verdicts: Verdict[]; cost: number }> {
-  const { output, steps } = await generateText({
+  onProgress({ type: "proofread", count: sentences.length });
+  const result = streamText({
     model: gateway(modelId),
+    providerOptions: getThinkingOptions(modelId),
     instructions: proofreadInstructions,
     prompt: sentences.map((sentence, i) => `${i + 1}. ${sentence}`).join("\n"),
     output: Output.object({
@@ -251,8 +310,10 @@ export async function proofread(
       }),
     }),
   });
+  await reportThinking(result.stream, onProgress);
+  const output = await result.output;
   return {
-    cost: getCost(steps),
+    cost: getCost(await result.steps),
     verdicts: sentences.map(
       (_, i) =>
         output.verdicts.find(({ row }) => row === i + 1) ?? {
@@ -276,12 +337,14 @@ export async function createLoginPasswords(
   count: number,
   models: { writer: string; proofreader?: string },
   rules: LoginPasswordRules,
+  onProgress: OnProgress = () => {},
 ): Promise<{ passwords: LoginPassword[]; cost: number }> {
   const { drafts, cost } = await writeSentences(
     words,
     count,
     models.writer,
     rules,
+    onProgress,
   );
   const passing = drafts.filter(({ problems }) => problems.length === 0);
   const proof =
@@ -289,6 +352,7 @@ export async function createLoginPasswords(
       ? await proofread(
           passing.map(({ sentence }) => sentence),
           models.proofreader,
+          onProgress,
         )
       : { verdicts: [], cost: 0 };
   return {

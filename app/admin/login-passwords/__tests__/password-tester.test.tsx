@@ -1,8 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { generateLoginPasswords } from "@/app/admin/login-passwords/actions";
+import {
+  generateLoginPasswords,
+  type Run,
+  type RunEvent,
+} from "@/app/admin/login-passwords/actions";
 import { PasswordTester } from "@/app/admin/login-passwords/password-tester";
+import type { Progress } from "@/app/passphrase/login-passwords";
 import { defaultRules } from "@/app/passphrase/login-password-rules";
 import messages from "@/messages/en.json";
 
@@ -20,6 +25,22 @@ vi.stubGlobal(
   },
 );
 
+/** Stays open until the returned controller closes it. */
+function mockStream() {
+  let controller!: ReadableStreamDefaultController<RunEvent>;
+  const stream = new ReadableStream<RunEvent>({
+    start(c) {
+      controller = c;
+    },
+  });
+  vi.mocked(generateLoginPasswords).mockResolvedValue(stream);
+  return controller;
+}
+function mockRun(run: Run) {
+  const controller = mockStream();
+  controller.enqueue({ type: "done", run });
+  controller.close();
+}
 const models = { writer: "a/writer", proofreader: "b/proofreader" };
 const renderTester = () =>
   render(
@@ -30,7 +51,7 @@ const renderTester = () =>
 afterEach(cleanup);
 
 it("generates with the chosen rules and shows why some were rejected", async () => {
-  vi.mocked(generateLoginPasswords).mockResolvedValue({
+  mockRun({
     seconds: 41.6,
     cost: 0.1234,
     passwords: [
@@ -89,7 +110,7 @@ it("generates with the chosen rules and shows why some were rejected", async () 
 });
 
 it("can leave out proofreading", async () => {
-  vi.mocked(generateLoginPasswords).mockResolvedValue({
+  mockRun({
     seconds: 20,
     cost: 0.1,
     passwords: [
@@ -114,4 +135,60 @@ it("can leave out proofreading", async () => {
     { writer: "a/writer", proofreader: undefined },
     defaultRules,
   );
+});
+
+it("shows the steps and thinking of the agent while it works", async () => {
+  const controller = mockStream();
+  renderTester();
+  fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+  expect(
+    await screen.findByText("Waiting for the agent..."),
+  ).toBeInTheDocument();
+
+  const report = (progress: Progress) =>
+    controller.enqueue({ type: "progress", agent: 0, progress });
+  report({ type: "thinking", text: "I need " });
+  report({ type: "thinking", text: "animals." });
+  report({
+    type: "draw",
+    filter: {
+      type: "substantiivi",
+      minLength: 4,
+      maxLength: 6,
+      pattern: "^k",
+      macSafe: true,
+    },
+    poolSize: 1200,
+    words: ["karhu", "kettu"],
+  });
+  report({
+    type: "check",
+    drafts: [
+      { sentence: "Karhu söi 5 kalaa", problems: [] },
+      { sentence: "Kettu söi 5 kalaa", problems: ["simple"] },
+    ],
+  });
+  report({ type: "proofread", count: 1 });
+
+  expect(
+    await screen.findByText("Proofreading 1 sentence"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("I need animals.")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Drew 2 of 1,200 words: nouns, 4–6 letters, pattern ^k, no consecutive characters",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByText("karhu, kettu")).toBeInTheDocument();
+  expect(screen.getByText("Checked sentences: 1 / 2 pass")).toBeInTheDocument();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+  controller.enqueue({
+    type: "done",
+    run: { passwords: [], seconds: 1, cost: 0 },
+  });
+  controller.close();
+  expect(await screen.findByRole("table")).toBeInTheDocument();
+  // Stays available with the run
+  expect(screen.getByText("I need animals.")).toBeInTheDocument();
 });
