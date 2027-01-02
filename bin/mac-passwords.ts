@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import { config } from "dotenv";
 import { Command } from "commander";
+import { defaultRules } from "@/app/passphrase/login-password-rules";
 import {
-  parseKotusWords,
-  proofread,
-  toTypedPassword,
-  writeMacPasswords,
-} from "@/lib/cli/mac-passwords";
+  createLoginPasswords,
+  DEFAULT_PROOFREADER,
+  DEFAULT_WRITER,
+  readKotusWords,
+} from "@/app/passphrase/login-passwords";
 
 config({ path: ".env.local", quiet: true });
 
@@ -20,57 +21,56 @@ new Command()
   .description(
     "Proof of concept: short sentences that a managed Mac accepts as a password",
   )
-  .requiredOption(
-    "-w, --words <file>",
-    "Kotus word list with word classes (nykysuomensanalista2024.txt)",
-  )
   .option("-c, --count <number>", "Number of passwords", "20")
-  .option("-m, --model <id>", "Model that writes", "anthropic/claude-opus-5.6")
+  .option("-m, --model <id>", "Model that writes", DEFAULT_WRITER)
   .option(
     "-p, --proofreader <id>",
     "Model that proofreads",
-    "openai/gpt-6.2-sol",
+    DEFAULT_PROOFREADER,
   )
   .option(
     "-o, --output <file>",
     "Also save the sentences in the format of the ready-made list",
   )
   .action(async (options) => {
-    const words = parseKotusWords(readFileSync(options.words, "utf8"));
+    const words = await readKotusWords();
     const count = parseInt(options.count);
-    const sentences = new Set<string>();
+    // By sentence, so that none is there twice
+    const accepted = new Map<string, string>();
 
-    while (sentences.size < count) {
-      const missing = count - sentences.size;
+    while (accepted.size < count) {
+      const missing = count - accepted.size;
       const agents = Math.min(
         PARALLEL_AGENTS,
         Math.ceil(missing / SENTENCES_PER_AGENT),
       );
       const batches = await Promise.all(
         Array.from({ length: agents }, async () => {
-          const written = await writeMacPasswords(
+          const { passwords } = await createLoginPasswords(
             words,
             SENTENCES_PER_AGENT,
-            options.model,
+            { writer: options.model, proofreader: options.proofreader },
+            defaultRules,
           );
-          const accepted = await proofread(written, options.proofreader);
-          const rejected = written.filter((s) => !accepted.includes(s));
-          if (rejected.length) {
-            console.error(`Rejected: ${rejected.join(", ")}`);
-          }
-          return accepted;
+          return passwords;
         }),
       );
-      batches.flat().forEach((sentence) => sentences.add(sentence));
-      console.error(`${Math.min(sentences.size, count)}/${count}`);
+      for (const { sentence, password, problems, verdict } of batches.flat()) {
+        if (verdict?.accepted) accepted.set(sentence, password);
+        else {
+          const reason = verdict?.comment ?? problems.join(", ");
+          console.error(`Rejected: ${sentence} (${reason})`);
+        }
+      }
+      console.error(`${Math.min(accepted.size, count)}/${count}`);
     }
 
-    const result = [...sentences].slice(0, count);
-    result.forEach((sentence) =>
-      console.log(`${toTypedPassword(sentence)}\t${sentence}`),
+    const result = [...accepted].slice(0, count);
+    result.forEach(([sentence, password]) =>
+      console.log(`${password}\t${sentence}`),
     );
     if (options.output) {
-      const lines = result.map((sentence) => sentence.replaceAll(" ", "-"));
+      const lines = result.map(([sentence]) => sentence.replaceAll(" ", "-"));
       writeFileSync(options.output, lines.join("\n") + "\n");
     }
   })

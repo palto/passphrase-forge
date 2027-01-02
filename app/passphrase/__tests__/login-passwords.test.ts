@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   filterWords,
-  isMacPassword,
   parseKotusWords,
   toTypedPassword,
-} from "@/lib/cli/mac-passwords";
+} from "@/app/passphrase/login-passwords";
+import { defaultRules } from "@/app/passphrase/login-password-rules";
 
 const words = parseKotusWords(
   [
@@ -39,24 +39,19 @@ describe("filterWords", () => {
   });
 });
 
-describe("isMacPassword", () => {
-  it("accepts three words and the number", () => {
-    expect(isMacPassword("Leijona näki 5 nuorta", 5)).toBe(true);
+describe("toTypedPassword", () => {
+  it("leaves out spaces and umlauts", () => {
+    expect(toTypedPassword("Leijona näki 5 nuorta", defaultRules)).toBe(
+      "Leijonanaki5nuorta",
+    );
   });
 
-  it.each([
-    ["the wrong number", "Leijona näki 6 nuorta"],
-    ["the number first", "5 Leijona näki nuorta"],
-    ["a missing capital", "leijona näki 5 nuorta"],
-    ["too few words", "Leijona näki 5"],
-    ["double letters", "Kettu näki 5 nuorta"],
-    ["too many characters", "Leijonankesyt näki 5 norsua"],
-    ["punctuation", "Leijona näki 5 nuorta."],
-  ])("rejects %s", (_, sentence) => {
-    expect(isMacPassword(sentence, 5)).toBe(false);
+  it("ends with one of the special characters", () => {
+    expect(
+      toTypedPassword("Leijona näki 5 nuorta", {
+        ...defaultRules,
+        specialCharacters: "!?",
+      }),
+    ).toMatch(/^Leijonanaki5nuorta[!?]$/);
   });
-});
-
-it("writes the password without spaces and umlauts", () => {
-  expect(toTypedPassword("Leijona näki 5 nuorta")).toBe("Leijonanaki5nuorta");
 });
