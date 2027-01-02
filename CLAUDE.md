@@ -18,6 +18,7 @@ Finnish passphrase generator, live at [salasanaseppa.com](https://salasanaseppa.
 - The web app, MCP route and `/api/salasana` use the word list version chosen on `/admin`, with separate versions for each environment (`app/passphrase/word-list-versions.ts`). The files are in Vercel Blob and the choice is in Global Config, which is written with `VERCEL_ACCESS_TOKEN`. Without a chosen version or `GLOBAL_CONFIG` they use `NEXT_PUBLIC_WORD_LIST_URL`, which the CLI and batch script always use
 - The first page load serves random lines from the file at `PREGENERATED_PASSPHRASES_URL` when that is set. Only later generations call the AI live
 - `npm run cli:batch` produces that file's format: one passphrase per line, `-` between words, umlauts kept. Separator and umlaut settings are applied when a line is read
+- `npm run cli:mac` is a proof of concept for login passwords that a managed Mac accepts (`app/passphrase/mac-rule.ts`). A model draws its own words from the Kotus file with a tool, and another model proofreads (`lib/cli/mac-passwords.ts`). It needs the original tab-separated Kotus file, because it filters by word class. The site does not use it
 - `usePasswordGenerator`, `IndexedDbWordSource` and the wordlist worker are left over from client-side generation and nothing uses them
 
 ## Things to know
