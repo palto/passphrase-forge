@@ -13,7 +13,7 @@ import { gateway } from "@ai-sdk/gateway";
 import { z } from "zod";
 import {
   findProblems,
-  maxSentenceLength,
+  getSentenceLimits,
   type LoginPasswordRules,
   type Problem,
 } from "@/app/passphrase/login-password-rules";
@@ -27,11 +27,17 @@ const MIN_DRAWN_WORDS = 2;
 
 function getInstructions(rules: LoginPasswordRules) {
   const { wordCount, numberCount, blockSimple, extraInstructions } = rules;
+  const { min, max } = getSentenceLimits(rules);
+  const limits = [
+    ...(rules.minLength ? [`vähintään ${min}`] : []),
+    ...(rules.maxLength ? [`enintään ${max}`] : []),
+  ].join(" ja ");
+  const length = limits && `, yhteensä ${limits} merkkiä ilman välilyöntejä`;
   const isDefault = wordCount === 3 && numberCount === 1;
   return [
     `Kirjoitat suomenkielisiä salasanalauseita, jotka kirjoitetaan käsin tietokoneen kirjautumisruutuun. Saat numeroituja rivejä, joissa on lauseen ${numberCount === 1 ? "numero" : "numerot"}. Kirjoita jokaisesta rivistä yksi lause.`,
     `Arvo sanat drawWords-työkalulla. Suodata sillä sopivan mittaisia sanoja ja arvo lisää, kun sanat ovat outoja tai eivät sovi yhteen. Lauseen täytyy perustua vähintään kahteen arvottuun sanaan, jotka ovat siinä samana sanana, mutta saavat taipua. Älä keksi aiheita itse.`,
-    `Lauseessa on täsmälleen ${wordCount} sanaa ja ${numberCount === 1 ? "numero" : `rivin ${numberCount} numeroa`}, yhteensä enintään ${maxSentenceLength(rules)} merkkiä ilman välilyöntejä${isDefault ? ", esimerkiksi: Leijona näki 5 nuorta" : ""}.`,
+    `Lauseessa on täsmälleen ${wordCount} sanaa ja ${numberCount === 1 ? "numero" : `rivin ${numberCount} numeroa`}${length}${isDefault ? ", esimerkiksi: Leijona näki 5 nuorta" : ""}.`,
     `Lause on luonnollista, virheetöntä suomea ja kertoo pienen tapahtuman, jonka näkee heti mielessään. Hassu käy, järjetön ei.`,
     `Jokainen sana on arkinen ja tuttu 14-vuotiaalle.`,
     `${numberCount === 1 ? "Numero on" : "Jokainen numero on"} lauseessa sellaisenaan, ei ensimmäisenä. Luvun 2 tai suuremman jälkeen tulee yksikön partitiivi.`,
@@ -149,7 +155,7 @@ export async function writeSentences(
       }),
       checkSentences: tool({
         description:
-          "Tarkistaa lauseet. Palauttaa jokaisesta rikotut säännöt (words: sanojen määrä, numbers: numerot, capital: iso alkukirjain, characters: kielletty merkki, length: liian pitkä, simple: peräkkäiset merkit) ja kielletyt peräkkäiset merkit. Lause kelpaa, kun problems on tyhjä.",
+          "Tarkistaa lauseet. Palauttaa jokaisesta rikotut säännöt (words: sanojen määrä, numbers: numerot, capital: iso alkukirjain, characters: kielletty merkki, short: liian lyhyt, long: liian pitkä, simple: peräkkäiset merkit) ja kielletyt peräkkäiset merkit. Lause kelpaa, kun problems on tyhjä.",
         inputSchema: z.object({
           sentences: z.array(
             z.object({ row: z.number(), sentence: z.string() }),

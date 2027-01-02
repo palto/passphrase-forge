@@ -58,6 +58,8 @@ it("generates with the chosen rules and shows why some were rejected", async () 
   const write = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   write("Digits in a number", "2");
+  write("Minimum length", "15");
+  write("Maximum length", "");
   write("Special characters", "! ?");
   write("Extra instructions for the agent", "Kirjoita eläimistä.");
   fireEvent.click(screen.getByLabelText("Block consecutive characters"));
@@ -78,7 +80,8 @@ it("generates with the chosen rules and shows why some were rejected", async () 
     wordCount: 3,
     numberCount: 1,
     digits: 2,
-    maxLength: 21,
+    minLength: 15,
+    maxLength: undefined,
     blockSimple: false,
     specialCharacters: "!?",
     extraInstructions: "Kirjoita eläimistä.",

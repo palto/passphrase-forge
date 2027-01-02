@@ -149,7 +149,9 @@
       "wordCount": "Words",
       "numberCount": "Numbers",
       "digits": "Digits in a number",
+      "minLength": "Minimum length",
       "maxLength": "Maximum length",
+      "noLimit": "No limit",
       "blockSimple": "Block consecutive characters",
       "blockSimpleHelp": "The Mac rule: no two identical characters in a row (aa, 11) and no three in sequence (rst, 321).",
       "specialCharacters": "Special characters",
@@ -171,7 +173,8 @@
         "numbers": "Wrong numbers",
         "capital": "No capital letter",
         "characters": "Forbidden character",
-        "length": "Too long",
+        "short": "Too short",
+        "long": "Too long",
         "simple": "Consecutive characters",
         "drawn": "Fewer than two drawn words"
       }

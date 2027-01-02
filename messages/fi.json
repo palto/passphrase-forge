@@ -149,7 +149,9 @@
       "wordCount": "Sanoja",
       "numberCount": "Lukuja",
       "digits": "Numeroita luvussa",
+      "minLength": "Vähimmäispituus",
       "maxLength": "Enimmäispituus",
+      "noLimit": "Ei rajaa",
       "blockSimple": "Estä peräkkäiset merkit",
       "blockSimpleHelp": "Macin sääntö: ei kahta samaa merkkiä peräkkäin (aa, 11) eikä kolmea järjestyksessä (rst, 321).",
       "specialCharacters": "Erikoismerkit",
@@ -171,7 +173,8 @@
         "numbers": "Väärät luvut",
         "capital": "Ei isoa kirjainta",
         "characters": "Kielletty merkki",
-        "length": "Liian pitkä",
+        "short": "Liian lyhyt",
+        "long": "Liian pitkä",
         "simple": "Peräkkäisiä merkkejä",
         "drawn": "Alle kaksi arvottua sanaa"
       }

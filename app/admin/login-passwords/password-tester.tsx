@@ -23,11 +23,12 @@ const numberFields = [
   ["wordCount", 2, 6],
   ["numberCount", 1, 3],
   ["digits", 1, 4],
-  ["maxLength", 10, 60],
 ] as const;
+const lengthFields = ["minLength", "maxLength"] as const;
 
 type Models = Record<(typeof roles)[number], string>;
-type NumberField = (typeof numberFields)[number][0];
+type NumberField =
+  (typeof numberFields)[number][0] | (typeof lengthFields)[number];
 type ShownRun = Run & {
   models: { writer: string; proofreader?: string };
   rules: LoginPasswordRules;
@@ -49,7 +50,8 @@ export function PasswordTester({
     wordCount: String(defaultRules.wordCount),
     numberCount: String(defaultRules.numberCount),
     digits: String(defaultRules.digits),
-    maxLength: String(defaultRules.maxLength),
+    minLength: String(defaultRules.minLength ?? ""),
+    maxLength: String(defaultRules.maxLength ?? ""),
   });
   const [blockSimple, setBlockSimple] = useState(defaultRules.blockSimple);
   const [specialCharacters, setSpecialCharacters] = useState("");
@@ -64,7 +66,8 @@ export function PasswordTester({
       wordCount: Number(numbers.wordCount),
       numberCount: Number(numbers.numberCount),
       digits: Number(numbers.digits),
-      maxLength: Number(numbers.maxLength),
+      minLength: Number(numbers.minLength) || undefined,
+      maxLength: Number(numbers.maxLength) || undefined,
       blockSimple,
       specialCharacters: specialCharacters.replace(/\s/g, ""),
       extraInstructions: extraInstructions.trim(),
@@ -102,7 +105,7 @@ export function PasswordTester({
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-2 items-end gap-4 sm:grid-cols-5">
+        <div className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3">
           {numberFields.map(([field, min, max]) => (
             <div key={field} className="space-y-2">
               <Label htmlFor={field}>{t(field)}</Label>
@@ -112,6 +115,22 @@ export function PasswordTester({
                 min={min}
                 max={max}
                 required
+                value={numbers[field]}
+                onChange={(event) =>
+                  setNumbers({ ...numbers, [field]: event.target.value })
+                }
+              />
+            </div>
+          ))}
+          {lengthFields.map((field) => (
+            <div key={field} className="space-y-2">
+              <Label htmlFor={field}>{t(field)}</Label>
+              <Input
+                id={field}
+                type="number"
+                min={(field === "maxLength" && numbers.minLength) || 1}
+                max={100}
+                placeholder={t("noLimit")}
                 value={numbers[field]}
                 onChange={(event) =>
                   setNumbers({ ...numbers, [field]: event.target.value })
@@ -197,8 +216,11 @@ function RunResult({ run }: { run: ShownRun }) {
   const t = useTranslations("Admin.loginPasswords");
   const settings = [
     ...roles.map((role) => [role, run.models[role] ?? t("none")] as const),
-    ...(["wordCount", "numberCount", "digits", "maxLength"] as const).map(
+    ...(["wordCount", "numberCount", "digits"] as const).map(
       (field) => [field, run.rules[field]] as const,
+    ),
+    ...lengthFields.map(
+      (field) => [field, run.rules[field] ?? t("noLimit")] as const,
     ),
     ["blockSimple", t(run.rules.blockSimple ? "yes" : "no")],
     ["specialCharacters", run.rules.specialCharacters || t("none")],
