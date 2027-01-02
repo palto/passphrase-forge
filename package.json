@@ -25,7 +25,8 @@
     "vercel:env": "vercel env pull",
     "cli": "tsx bin/passphrase-cli.ts",
     "cli:basic": "tsx bin/passphrase-cli.ts --generator basic",
-    "cli:batch": "tsx bin/batch-generate.ts"
+    "cli:batch": "tsx bin/batch-generate.ts",
+    "cli:mac": "tsx bin/mac-passwords.ts"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.183",

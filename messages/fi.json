@@ -97,14 +97,13 @@
     "nav": {
       "label": "Ylläpidon sivut",
       "wordList": "Siemensanalista",
-      "passphrases": "Kehotteen testaus"
+      "passphrases": "Kehotteen testaus",
+      "loginPasswords": "Kirjautumissalasanat"
     },
     "passphrases": {
       "title": "Kehotteen testaus",
       "help": "Vertaa luonnosta sivuston käyttämään kehotteeseen samoilla satunnaisilla sanoilla käytössä olevasta siemensanalistasta. Molemmat ajetaan valitulla mallilla, ja ajattelun taso voi olla eri. Tallennus ottaa luonnoksen, sen ajattelun tason ja mallin heti käyttöön sivustolla aiempien tilalle.",
       "model": "Malli",
-      "searchModels": "Hae malleja",
-      "noModels": "Malleja ei löytynyt",
       "level": {
         "live": "Ajattelu, sivuston kehote",
         "draft": "Ajattelu, luonnos",
@@ -133,6 +132,67 @@
         "number": "Numero puuttuu",
         "capital": "Ei isoa kirjainta",
         "length": "Ei {min}–{max} sanaa"
+      }
+    },
+    "models": {
+      "search": "Hae malleja",
+      "none": "Malleja ei löytynyt"
+    },
+    "loginPasswords": {
+      "title": "Kirjautumissalasanat",
+      "help": "Agentti arpoo sanat Kotuksen sanalistasta ja kirjoittaa niistä lyhyitä lauseita. Koodi tarkistaa säännöt, ja toinen malli oikolukee lauseet. Asetukset koskevat vain tätä sivua, eivät sivuston salalauseita.",
+      "writer": "Kirjoittava malli",
+      "proofreader": "Oikolukeva malli",
+      "proofreads": "Oikolue lauseet",
+      "proofreadsHelp": "Kun tämä on pois päältä, vain koodi tarkistaa lauseet, joten niissä voi olla kielivirheitä.",
+      "count": "Salasanoja",
+      "wordCount": "Sanoja",
+      "numberCount": "Lukuja",
+      "digits": "Numeroita luvussa",
+      "minLength": "Vähimmäispituus",
+      "maxLength": "Enimmäispituus",
+      "noLimit": "Ei rajaa",
+      "blockSimple": "Estä peräkkäiset merkit",
+      "blockSimpleHelp": "Macin sääntö: ei kahta samaa merkkiä peräkkäin (aa, 11) eikä kolmea järjestyksessä (rst, 321).",
+      "specialCharacters": "Erikoismerkit",
+      "specialCharactersHelp": "Yksi näistä arvotaan jokaisen salasanan loppuun. Jätä tyhjäksi, jos erikoismerkkiä ei tarvita.",
+      "extraInstructions": "Lisäohjeet agentille",
+      "extraInstructionsHelp": "Agentti saa nämä muiden ohjeiden lisäksi. Koodin tarkistukset eivät muutu niiden mukaan.",
+      "generate": "Luo",
+      "generating": "Luodaan, kestää noin minuutin...",
+      "summary": "{accepted, number} / {total, number} hyväksytty, {seconds, number, ::.} s, {cost, number, ::.000} $",
+      "usedSettings": "Tässä ajossa käytetyt asetukset",
+      "yes": "Kyllä",
+      "no": "Ei",
+      "none": "–",
+      "password": "Salasana",
+      "sentence": "Lause",
+      "rejected": "Oikolukija hylkäsi: {comment}",
+      "problems": {
+        "words": "Väärä määrä sanoja",
+        "numbers": "Väärät luvut",
+        "capital": "Ei isoa kirjainta",
+        "characters": "Kielletty merkki",
+        "short": "Liian lyhyt",
+        "long": "Liian pitkä",
+        "simple": "Peräkkäisiä merkkejä",
+        "drawn": "Alle kaksi arvottua sanaa"
+      },
+      "log": {
+        "title": "Agentin työvaiheet",
+        "agent": "Agentti {number, number}",
+        "waiting": "Odotetaan agenttia...",
+        "thinking": "Ajattelu",
+        "draw": "Arpoi {count, number} sanaa {poolSize, number} sanasta: {type}, {min, number}–{max, number} kirjainta",
+        "pattern": "lauseke {pattern}",
+        "macSafe": "ei peräkkäisiä merkkejä",
+        "check": "Tarkisti lauseet: {passed, number} / {total, number} kelpaa",
+        "proofread": "Oikoluku: {count, plural, one {# lause} other {# lausetta}}",
+        "wordTypes": {
+          "substantiivi": "substantiivit",
+          "verbi": "verbit",
+          "adjektiivi": "adjektiivit"
+        }
       }
     }
   }

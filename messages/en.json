@@ -97,14 +97,13 @@
     "nav": {
       "label": "Admin pages",
       "wordList": "Seed word list",
-      "passphrases": "Prompt test"
+      "passphrases": "Prompt test",
+      "loginPasswords": "Login passwords"
     },
     "passphrases": {
       "title": "Prompt test",
       "help": "Compares your draft prompt with the one the site uses, on the same random words from the seed word list in use. Both run with the chosen model, and the thinking level can differ. Saving takes the draft, its thinking level and the model into use on the site at once, in place of the earlier ones.",
       "model": "Model",
-      "searchModels": "Search models",
-      "noModels": "No models found",
       "level": {
         "live": "Thinking, live prompt",
         "draft": "Thinking, draft",
@@ -133,6 +132,67 @@
         "number": "Number missing",
         "capital": "No capital letter",
         "length": "Not {min}–{max} words"
+      }
+    },
+    "models": {
+      "search": "Search models",
+      "none": "No models found"
+    },
+    "loginPasswords": {
+      "title": "Login passwords",
+      "help": "An agent draws words from the Kotus word list and writes short sentences from them. Code checks the rules, and another model proofreads the sentences. The settings only affect this page, not the passphrases on the site.",
+      "writer": "Writing model",
+      "proofreader": "Proofreading model",
+      "proofreads": "Proofread the sentences",
+      "proofreadsHelp": "When this is off, only code checks the sentences, so the Finnish can have mistakes.",
+      "count": "Passwords",
+      "wordCount": "Words",
+      "numberCount": "Numbers",
+      "digits": "Digits in a number",
+      "minLength": "Minimum length",
+      "maxLength": "Maximum length",
+      "noLimit": "No limit",
+      "blockSimple": "Block consecutive characters",
+      "blockSimpleHelp": "The Mac rule: no two identical characters in a row (aa, 11) and no three in sequence (rst, 321).",
+      "specialCharacters": "Special characters",
+      "specialCharactersHelp": "One of these is drawn to the end of each password. Leave empty if none is needed.",
+      "extraInstructions": "Extra instructions for the agent",
+      "extraInstructionsHelp": "The agent gets these on top of its other instructions. The checks in code do not change with them.",
+      "generate": "Generate",
+      "generating": "Generating, takes about a minute...",
+      "summary": "{accepted, number} / {total, number} accepted, {seconds, number, ::.} s, ${cost, number, ::.000}",
+      "usedSettings": "Settings used in this run",
+      "yes": "Yes",
+      "no": "No",
+      "none": "–",
+      "password": "Password",
+      "sentence": "Sentence",
+      "rejected": "Proofreader rejected: {comment}",
+      "problems": {
+        "words": "Wrong number of words",
+        "numbers": "Wrong numbers",
+        "capital": "No capital letter",
+        "characters": "Forbidden character",
+        "short": "Too short",
+        "long": "Too long",
+        "simple": "Consecutive characters",
+        "drawn": "Fewer than two drawn words"
+      },
+      "log": {
+        "title": "How the agent works",
+        "agent": "Agent {number, number}",
+        "waiting": "Waiting for the agent...",
+        "thinking": "Thinking",
+        "draw": "Drew {count, number} of {poolSize, number} words: {type}, {min, number}–{max, number} letters",
+        "pattern": "pattern {pattern}",
+        "macSafe": "no consecutive characters",
+        "check": "Checked sentences: {passed, number} / {total, number} pass",
+        "proofread": "Proofreading {count, plural, one {# sentence} other {# sentences}}",
+        "wordTypes": {
+          "substantiivi": "nouns",
+          "verbi": "verbs",
+          "adjektiivi": "adjectives"
+        }
       }
     }
   }
