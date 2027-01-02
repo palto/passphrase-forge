@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import type { Progress } from "@/app/passphrase/login-passwords";
 
 /** The steps of each agent, in the order they started. */
@@ -31,14 +32,19 @@ export function AgentLog({ logs }: { logs: AgentLogs }) {
 
   if (agents.length === 0) return <p className="text-sm">{t("waiting")}</p>;
   return (
-    <div className="space-y-4 text-sm">
+    <div
+      className={cn(
+        "grid gap-4 text-sm",
+        agents.length > 1 && "sm:grid-cols-2",
+      )}
+    >
       {agents.map((steps, agent) => (
-        <div key={agent} className="space-y-1">
+        <div key={agent} className="min-w-0 space-y-1">
           {agents.length > 1 && (
             <h3 className="font-medium">{t("agent", { number: agent + 1 })}</h3>
           )}
           {/* The reversed column keeps the newest step in view */}
-          <div className="flex max-h-96 flex-col-reverse overflow-y-auto rounded-md border p-3">
+          <div className="flex max-h-64 flex-col-reverse overflow-y-auto rounded-md border p-3">
             <ol className="space-y-3 wrap-anywhere">
               {steps.map((step, index) => (
                 <li key={index}>
@@ -66,7 +72,7 @@ function Step({ step }: { step: Progress }) {
         </>
       );
     case "draw": {
-      const { type, minLength, maxLength, pattern, macSafe } = step.filter;
+      const { type, minLength, maxLength, macSafe } = step.filter;
       const title = [
         t("log.draw", {
           count: step.words.length,
@@ -75,7 +81,6 @@ function Step({ step }: { step: Progress }) {
           min: minLength,
           max: maxLength,
         }),
-        ...(pattern ? [t("log.pattern", { pattern })] : []),
         ...(macSafe ? [t("log.macSafe")] : []),
       ].join(", ");
       return (
@@ -108,10 +113,6 @@ function Step({ step }: { step: Progress }) {
         </>
       );
     case "proofread":
-      return (
-        <p className="font-medium">
-          {t("log.proofread", { count: step.count })}
-        </p>
-      );
+      return <p className="font-medium">{t("log.proofread")}</p>;
   }
 }

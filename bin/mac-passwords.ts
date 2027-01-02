@@ -8,13 +8,9 @@ import {
   createLoginPasswords,
   DEFAULT_PROOFREADER,
   DEFAULT_WRITER,
-  readKotusWords,
 } from "@/app/passphrase/login-passwords";
 
 config({ path: ".env.local", quiet: true });
-
-const SENTENCES_PER_AGENT = 10;
-const PARALLEL_AGENTS = 5;
 
 new Command()
   .name("mac-passwords")
@@ -33,39 +29,27 @@ new Command()
     "Also save the sentences in the format of the ready-made list",
   )
   .action(async (options) => {
-    const words = await readKotusWords();
     const count = parseInt(options.count);
     // By sentence, so that none is there twice
     const accepted = new Map<string, string>();
 
     while (accepted.size < count) {
-      const missing = count - accepted.size;
-      const agents = Math.min(
-        PARALLEL_AGENTS,
-        Math.ceil(missing / SENTENCES_PER_AGENT),
+      const { passwords } = await createLoginPasswords(
+        count - accepted.size,
+        { writer: options.model, proofreader: options.proofreader },
+        defaultRules,
       );
-      const batches = await Promise.all(
-        Array.from({ length: agents }, async () => {
-          const { passwords } = await createLoginPasswords(
-            words,
-            SENTENCES_PER_AGENT,
-            { writer: options.model, proofreader: options.proofreader },
-            defaultRules,
-          );
-          return passwords;
-        }),
-      );
-      for (const { sentence, password, problems, verdict } of batches.flat()) {
+      for (const { sentence, password, problems, verdict } of passwords) {
         if (verdict?.accepted) accepted.set(sentence, password);
         else {
           const reason = verdict?.comment ?? problems.join(", ");
           console.error(`Rejected: ${sentence} (${reason})`);
         }
       }
-      console.error(`${Math.min(accepted.size, count)}/${count}`);
+      console.error(`${accepted.size}/${count}`);
     }
 
-    const result = [...accepted].slice(0, count);
+    const result = [...accepted];
     result.forEach(([sentence, password]) =>
       console.log(`${password}\t${sentence}`),
     );

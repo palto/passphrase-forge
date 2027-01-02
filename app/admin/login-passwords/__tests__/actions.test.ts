@@ -6,7 +6,6 @@ import { createLoginPasswords } from "@/app/passphrase/login-passwords";
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({ withAuth: vi.fn() }));
 vi.mock("@/app/passphrase/login-passwords", () => ({
-  readKotusWords: async () => [],
   createLoginPasswords: vi.fn(),
 }));
 
@@ -16,40 +15,32 @@ const signedInAs = (role?: string) =>
     .mockResolvedValue({ role } as Awaited<ReturnType<typeof withAuth>>);
 const models = { writer: "a/writer", proofreader: "b/proofreader" };
 
-it("splits the passwords between agents and adds up the cost", async () => {
+it("streams what each agent does and then the passwords", async () => {
   signedInAs("admin");
-  const password = { sentence: "Yö", password: "Yo", problems: [] };
-  const progress = { type: "proofread", count: 1 } as const;
+  const passwords = [{ sentence: "Yö", password: "Yo", problems: [] }];
+  const progress = { type: "proofread" } as const;
   vi.mocked(createLoginPasswords).mockImplementation(
-    async (_words, _count, _models, _rules, onProgress) => {
-      onProgress?.(progress);
-      return { passwords: [password], cost: 0.25 };
+    async (_count, _models, _rules, onProgress) => {
+      onProgress?.(0, progress);
+      return { passwords, cost: 0.25 };
     },
   );
 
-  const stream = await generateLoginPasswords(25, models, defaultRules);
-  const events = await Array.fromAsync(stream);
+  const stream = await generateLoginPasswords(1, models, defaultRules);
 
-  expect(vi.mocked(createLoginPasswords).mock.calls).toEqual(
-    [10, 10, 5].map((count) => [
-      [],
-      count,
-      models,
-      defaultRules,
-      expect.any(Function),
-    ]),
-  );
-  expect(events).toEqual([
-    ...[0, 1, 2].map((agent) => ({ type: "progress", agent, progress })),
+  expect(await Array.fromAsync(stream)).toEqual([
+    { type: "progress", agent: 0, progress },
     {
       type: "done",
-      run: {
-        passwords: Array(3).fill(password),
-        cost: 0.75,
-        seconds: expect.any(Number),
-      },
+      run: { passwords, cost: 0.25, seconds: expect.any(Number) },
     },
   ]);
+  expect(createLoginPasswords).toHaveBeenCalledWith(
+    1,
+    models,
+    defaultRules,
+    expect.any(Function),
+  );
 });
 
 it("generates nothing for other users", async () => {

@@ -52,7 +52,7 @@ export function PasswordTester({
   const [proofreads, setProofreads] = useState(true);
   // Strings, so that a field can be empty while typing
   const [numbers, setNumbers] = useState<Record<NumberField, string>>({
-    count: "10",
+    count: "1",
     wordCount: String(defaultRules.wordCount),
     numberCount: String(defaultRules.numberCount),
     digits: String(defaultRules.digits),
