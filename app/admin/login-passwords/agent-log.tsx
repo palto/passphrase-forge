@@ -72,7 +72,7 @@ function Step({ step }: { step: Progress }) {
         </>
       );
     case "draw": {
-      const { type, minLength, maxLength, pattern, macSafe } = step.filter;
+      const { type, minLength, maxLength, macSafe } = step.filter;
       const title = [
         t("log.draw", {
           count: step.words.length,
@@ -81,7 +81,6 @@ function Step({ step }: { step: Progress }) {
           min: minLength,
           max: maxLength,
         }),
-        ...(pattern ? [t("log.pattern", { pattern })] : []),
         ...(macSafe ? [t("log.macSafe")] : []),
       ].join(", ");
       return (

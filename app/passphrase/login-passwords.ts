@@ -86,14 +86,11 @@ async function readKotusWords(): Promise<DictionaryWord[]> {
   return parseKotusWords(await readFile(file, "utf8"));
 }
 
+/** Has no search by letters, because models list their own words with it. */
 const wordFilterSchema = z.object({
   type: z.enum(wordTypes),
   minLength: z.number(),
   maxLength: z.number(),
-  pattern: z
-    .string()
-    .optional()
-    .describe("JavaScriptin säännöllinen lauseke, johon sanan täytyy sopia"),
   macSafe: z
     .boolean()
     .optional()
@@ -106,14 +103,12 @@ export function filterWords(
   words: DictionaryWord[],
   filter: z.infer<typeof wordFilterSchema>,
 ): string[] {
-  const pattern = filter.pattern ? new RegExp(filter.pattern) : undefined;
   return words
     .filter(
       ({ word, types }) =>
         types.includes(filter.type) &&
         word.length >= filter.minLength &&
         word.length <= filter.maxLength &&
-        (!pattern || pattern.test(word)) &&
         (!filter.macSafe || findMacRuleViolations(word).length === 0),
     )
     .map(({ word }) => word);

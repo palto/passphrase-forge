@@ -28,14 +28,11 @@ describe("filterWords", () => {
     ]);
   });
 
-  it("filters by pattern and the Mac rule", () => {
+  it("filters by the Mac rule", () => {
     expect(filterWords(words, { ...nouns, macSafe: true })).toEqual([
       "karhu",
       "leijona",
     ]);
-    expect(
-      filterWords(words, { ...nouns, macSafe: true, pattern: "^k" }),
-    ).toEqual(["karhu"]);
   });
 });
 

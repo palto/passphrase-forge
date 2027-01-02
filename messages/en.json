@@ -184,7 +184,6 @@
         "waiting": "Waiting for the agent...",
         "thinking": "Thinking",
         "draw": "Drew {count, number} of {poolSize, number} words: {type}, {min, number}–{max, number} letters",
-        "pattern": "pattern {pattern}",
         "macSafe": "no consecutive characters",
         "check": "Checked sentences: {passed, number} / {total, number} pass",
         "proofread": "Proofreading",

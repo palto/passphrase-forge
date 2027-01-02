@@ -184,7 +184,6 @@
         "waiting": "Odotetaan agenttia...",
         "thinking": "Ajattelu",
         "draw": "Arpoi {count, number} sanaa {poolSize, number} sanasta: {type}, {min, number}–{max, number} kirjainta",
-        "pattern": "lauseke {pattern}",
         "macSafe": "ei peräkkäisiä merkkejä",
         "check": "Tarkisti lauseet: {passed, number} / {total, number} kelpaa",
         "proofread": "Oikoluku",

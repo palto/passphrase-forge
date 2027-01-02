@@ -155,7 +155,6 @@ it("shows the steps and thinking of the agent while it works", async () => {
       type: "substantiivi",
       minLength: 4,
       maxLength: 6,
-      pattern: "^k",
       macSafe: true,
     },
     poolSize: 1200,
@@ -174,7 +173,7 @@ it("shows the steps and thinking of the agent while it works", async () => {
   expect(screen.getByText("I need animals.")).toBeInTheDocument();
   expect(
     screen.getByText(
-      "Drew 2 of 1,200 words: nouns, 4–6 letters, pattern ^k, no consecutive characters",
+      "Drew 2 of 1,200 words: nouns, 4–6 letters, no consecutive characters",
     ),
   ).toBeInTheDocument();
   expect(screen.getByText("karhu, kettu")).toBeInTheDocument();
