@@ -22,8 +22,8 @@ import {
 import { findMacRuleViolations } from "@/app/passphrase/mac-rule";
 import { PasswordGenerator } from "@/app/passphrase/password-generator";
 
-export const DEFAULT_WRITER = "anthropic/claude-opus-5.6";
-export const DEFAULT_PROOFREADER = "openai/gpt-6.2-sol";
+export const DEFAULT_WRITER = "openai/gpt-6-luna-fast";
+export const DEFAULT_PROOFREADER = "openai/gpt-6.1-terra";
 
 const MIN_DRAWN_WORDS = 2;
 
