@@ -4,13 +4,9 @@ import { requireAdmin } from "@/app/admin/require-admin";
 import type { LoginPasswordRules } from "@/app/passphrase/login-password-rules";
 import {
   createLoginPasswords,
-  readKotusWords,
   type LoginPassword,
   type Progress,
 } from "@/app/passphrase/login-passwords";
-
-/** The gateway limits how many calls can be open, so agents write several. */
-const PASSWORDS_PER_AGENT = 10;
 
 export type Run = {
   readonly passwords: LoginPassword[];
@@ -38,27 +34,15 @@ export async function generateLoginPasswords(
   return new ReadableStream<RunEvent>({
     async start(controller) {
       const start = performance.now();
-      const words = await readKotusWords();
-      const batches = await Promise.all(
-        Array.from({ length: Math.ceil(count / PASSWORDS_PER_AGENT) }, (_, i) =>
-          createLoginPasswords(
-            words,
-            Math.min(PASSWORDS_PER_AGENT, count - i * PASSWORDS_PER_AGENT),
-            models,
-            rules,
-            (progress) =>
-              controller.enqueue({ type: "progress", agent: i, progress }),
-          ),
-        ),
+      const { passwords, cost } = await createLoginPasswords(
+        count,
+        models,
+        rules,
+        (agent, progress) =>
+          controller.enqueue({ type: "progress", agent, progress }),
       );
-      controller.enqueue({
-        type: "done",
-        run: {
-          passwords: batches.flatMap(({ passwords }) => passwords),
-          seconds: (performance.now() - start) / 1000,
-          cost: batches.reduce((sum, batch) => sum + batch.cost, 0),
-        },
-      });
+      const seconds = (performance.now() - start) / 1000;
+      controller.enqueue({ type: "done", run: { passwords, seconds, cost } });
       controller.close();
     },
   });

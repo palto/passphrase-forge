@@ -97,7 +97,7 @@ it("generates with the chosen rules and shows why some were rejected", async () 
   expect(
     screen.getByText("Wrong number of words, Wrong numbers"),
   ).toBeInTheDocument();
-  expect(generateLoginPasswords).toHaveBeenCalledWith(10, models, {
+  expect(generateLoginPasswords).toHaveBeenCalledWith(1, models, {
     wordCount: 3,
     numberCount: 1,
     digits: 2,
@@ -131,7 +131,7 @@ it("can leave out proofreading", async () => {
     await screen.findByRole("heading", { name: /^1 \/ 2 accepted/ }),
   ).toBeInTheDocument();
   expect(generateLoginPasswords).toHaveBeenLastCalledWith(
-    10,
+    1,
     { writer: "a/writer", proofreader: undefined },
     defaultRules,
   );
@@ -168,11 +168,9 @@ it("shows the steps and thinking of the agent while it works", async () => {
       { sentence: "Kettu söi 5 kalaa", problems: ["simple"] },
     ],
   });
-  report({ type: "proofread", count: 1 });
+  report({ type: "proofread" });
 
-  expect(
-    await screen.findByText("Proofreading 1 sentence"),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Proofreading")).toBeInTheDocument();
   expect(screen.getByText("I need animals.")).toBeInTheDocument();
   expect(
     screen.getByText(
@@ -188,7 +186,9 @@ it("shows the steps and thinking of the agent while it works", async () => {
     run: { passwords: [], seconds: 1, cost: 0 },
   });
   controller.close();
-  expect(await screen.findByRole("table")).toBeInTheDocument();
+  // The button changes back when the live view is gone
+  await screen.findByRole("button", { name: "Generate" });
+  expect(screen.getByRole("table")).toBeInTheDocument();
   // Stays available with the run
   expect(screen.getByText("I need animals.")).toBeInTheDocument();
 });

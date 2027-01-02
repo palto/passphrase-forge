@@ -27,6 +27,9 @@ export const DEFAULT_PROOFREADER = "openai/gpt-6.1-terra";
 
 const MIN_DRAWN_WORDS = 2;
 
+/** The gateway's limit on open calls is shared with the live site. */
+const MAX_PARALLEL_AGENTS = 10;
+
 function getInstructions(rules: LoginPasswordRules) {
   const { wordCount, numberCount, blockSimple, extraInstructions } = rules;
   const { min, max } = getSentenceLimits(rules);
@@ -37,25 +40,25 @@ function getInstructions(rules: LoginPasswordRules) {
   const length = limits && `, yhteensä ${limits} merkkiä ilman välilyöntejä`;
   const isDefault = wordCount === 3 && numberCount === 1;
   return [
-    `Kirjoitat suomenkielisiä salasanalauseita, jotka kirjoitetaan käsin tietokoneen kirjautumisruutuun. Saat numeroituja rivejä, joissa on lauseen ${numberCount === 1 ? "numero" : "numerot"}. Kirjoita jokaisesta rivistä yksi lause.`,
+    `Kirjoitat yhden suomenkielisen salasanalauseen, joka kirjoitetaan käsin tietokoneen kirjautumisruutuun. Saat lauseen ${numberCount === 1 ? "numeron" : "numerot"}.`,
     `Arvo sanat drawWords-työkalulla. Suodata sillä sopivan mittaisia sanoja ja arvo lisää, kun sanat ovat outoja tai eivät sovi yhteen. Lauseen täytyy perustua vähintään kahteen arvottuun sanaan, jotka ovat siinä samana sanana, mutta saavat taipua. Älä keksi aiheita itse.`,
-    `Lauseessa on täsmälleen ${wordCount} sanaa ja ${numberCount === 1 ? "numero" : `rivin ${numberCount} numeroa`}${length}${isDefault ? ", esimerkiksi: Leijona näki 5 nuorta" : ""}.`,
+    `Lauseessa on täsmälleen ${wordCount} sanaa ja ${numberCount === 1 ? "annettu numero" : `annetut ${numberCount} numeroa`}${length}${isDefault ? ", esimerkiksi: Leijona näki 5 nuorta" : ""}.`,
     `Lause on luonnollista, virheetöntä suomea ja kertoo pienen tapahtuman, jonka näkee heti mielessään. Hassu käy, järjetön ei.`,
     `Jokainen sana on arkinen ja tuttu 14-vuotiaalle.`,
     `${numberCount === 1 ? "Numero on" : "Jokainen numero on"} lauseessa sellaisenaan, ei ensimmäisenä. Luvun 2 tai suuremman jälkeen tulee yksikön partitiivi.`,
-    `Lauseet ovat keskenään erilaisia. Lause alkaa isolla kirjaimella eikä siinä ole välimerkkejä.`,
+    `Lause alkaa isolla kirjaimella eikä siinä ole välimerkkejä.`,
     ...(blockSimple
       ? [
           `Kahta samaa kirjainta ei saa olla peräkkäin eikä kolmea aakkosissa peräkkäistä kirjainta kumpaankaan suuntaan.`,
           `Älä kierrä sääntöä kirjoitusvirheellä. Esimerkiksi napata on imperfektissä nappasi ja hukata hukkasi, joten ne eivät käy. Vaihda silloin sana.`,
         ]
       : []),
-    `Tarkista ehdokkaat checkSentences-työkalulla ja korjaa, kunnes kaikki kelpaavat.`,
+    `Tarkista ehdokkaat checkSentences-työkalulla ja korjaa, kunnes jokin kelpaa. Vastaa parhaalla kelvollisella.`,
     ...(extraInstructions ? [extraInstructions] : []),
   ].join("\n- ");
 }
 
-const proofreadInstructions = `Olet tarkka suomen kielen kielentarkastaja, äidinkieleltäsi suomalainen. Saat numeroituja lyhyitä salasanalauseita. Hyväksy lause vain, jos kaikki nämä pitävät paikkansa:
+const proofreadInstructions = `Olet tarkka suomen kielen kielentarkastaja, äidinkieleltäsi suomalainen. Saat lyhyen salasanalauseen. Hyväksy lause vain, jos kaikki nämä pitävät paikkansa:
 - Jokainen sana on olemassa ja oikein kirjoitettu ja taivutettu. Tarkista verbien imperfektit ja astevaihtelu erityisen huolellisesti: napasi, hukasi ja käteli ovat virheitä, oikein on nappasi, hukkasi ja kätteli.
 - Lauseella on ymmärrettävä merkitys, ja tilanteen voi kuvitella. Hassu tilanne käy.
 - Tavallinen 14-vuotias tuntee jokaisen sanan.
@@ -75,7 +78,7 @@ export function parseKotusWords(text: string): DictionaryWord[] {
 }
 
 /** The unmodified file of Kotus, because the site's list has no word classes. */
-export async function readKotusWords(): Promise<DictionaryWord[]> {
+async function readKotusWords(): Promise<DictionaryWord[]> {
   const file = path.join(
     process.cwd(),
     "word-list/nykysuomensanalista2024.txt",
@@ -127,7 +130,7 @@ export type Progress =
       readonly words: string[];
     }
   | { readonly type: "check"; readonly drafts: Draft[] }
-  | { readonly type: "proofread"; readonly count: number };
+  | { readonly type: "proofread" };
 
 type OnProgress = (progress: Progress) => void;
 
@@ -167,16 +170,15 @@ export type Draft = {
   readonly problems: (Problem | "drawn")[];
 };
 
-/** Lets a model draw its own words and write one sentence for each row. */
-export async function writeSentences(
+/** Lets a model draw its own words and write one sentence from them. */
+async function writeSentence(
   words: DictionaryWord[],
-  count: number,
   modelId: string,
   rules: LoginPasswordRules,
   onProgress: OnProgress,
-): Promise<{ drafts: Draft[]; cost: number }> {
-  const rows = Array.from({ length: count }, () =>
-    Array.from({ length: rules.numberCount }, () => drawNumber(rules)),
+): Promise<{ draft: Draft; cost: number }> {
+  const numbers = Array.from({ length: rules.numberCount }, () =>
+    drawNumber(rules),
   );
   const drawn = new Set<string>();
 
@@ -208,14 +210,12 @@ export async function writeSentences(
         description:
           "Tarkistaa lauseet. Palauttaa jokaisesta rikotut säännöt (words: sanojen määrä, numbers: numerot, capital: iso alkukirjain, characters: kielletty merkki, short: liian lyhyt, long: liian pitkä, simple: peräkkäiset merkit) ja kielletyt peräkkäiset merkit. Lause kelpaa, kun problems on tyhjä.",
         inputSchema: z.object({
-          sentences: z.array(
-            z.object({ row: z.number(), sentence: z.string() }),
-          ),
+          sentences: z.array(z.string()),
         }),
         execute: async ({ sentences }) => {
-          const drafts = sentences.map(({ row, sentence }) => ({
+          const drafts = sentences.map((sentence) => ({
             sentence,
-            problems: findProblems(sentence, rows[row - 1] ?? [], rules),
+            problems: findProblems(sentence, numbers, rules),
             violations: rules.blockSimple
               ? findMacRuleViolations(sentence)
               : [],
@@ -227,41 +227,28 @@ export async function writeSentences(
     },
     output: Output.object({
       schema: z.object({
-        sentences: z.array(
-          z.object({
-            row: z.number(),
-            sentence: z.string(),
-            drawnWords: z
-              .array(z.string())
-              .describe(
-                "lauseen arvotut sanat siinä muodossa kuin ne arvottiin",
-              ),
-          }),
-        ),
+        sentence: z.string(),
+        drawnWords: z
+          .array(z.string())
+          .describe("lauseen arvotut sanat siinä muodossa kuin ne arvottiin"),
       }),
     }),
   });
 
-  const result = await agent.stream({
-    prompt: rows
-      .map((numbers, i) => `${i + 1}. ${numbers.join(", ")}`)
-      .join("\n"),
-  });
+  const result = await agent.stream({ prompt: numbers.join(", ") });
   await reportThinking(result.stream, onProgress);
-  const output = await result.output;
+  const { sentence, drawnWords } = await result.output;
 
+  const used = new Set(drawnWords.filter((word) => drawn.has(word)));
   return {
     cost: getCost(await result.steps),
-    drafts: output.sentences.map(({ row, sentence, drawnWords }) => {
-      const used = new Set(drawnWords.filter((word) => drawn.has(word)));
-      return {
-        sentence,
-        problems: [
-          ...findProblems(sentence, rows[row - 1] ?? [], rules),
-          ...(used.size < MIN_DRAWN_WORDS ? (["drawn"] as const) : []),
-        ],
-      };
-    }),
+    draft: {
+      sentence,
+      problems: [
+        ...findProblems(sentence, numbers, rules),
+        ...(used.size < MIN_DRAWN_WORDS ? (["drawn"] as const) : []),
+      ],
+    },
   };
 }
 
@@ -286,43 +273,30 @@ function getCost(steps: { providerMetadata?: ProviderMetadata }[]): number {
 
 export type Verdict = { readonly accepted: boolean; readonly comment: string };
 
-/** Has another model read the sentences without seeing how they were made. */
-export async function proofread(
-  sentences: string[],
+/** Has another model read the sentence without seeing how it was made. */
+async function proofread(
+  sentence: string,
   modelId: string,
   onProgress: OnProgress,
-): Promise<{ verdicts: Verdict[]; cost: number }> {
-  onProgress({ type: "proofread", count: sentences.length });
+): Promise<{ verdict: Verdict; cost: number }> {
+  onProgress({ type: "proofread" });
   const result = streamText({
     model: gateway(modelId),
     providerOptions: getThinkingOptions(modelId),
     instructions: proofreadInstructions,
-    prompt: sentences.map((sentence, i) => `${i + 1}. ${sentence}`).join("\n"),
+    prompt: sentence,
     output: Output.object({
       schema: z.object({
-        verdicts: z.array(
-          z.object({
-            row: z.number(),
-            comment: z.string().describe("enintään 10 sanaa"),
-            accepted: z.boolean(),
-          }),
-        ),
+        comment: z.string().describe("enintään 10 sanaa"),
+        accepted: z.boolean(),
       }),
     }),
   });
   await reportThinking(result.stream, onProgress);
-  const output = await result.output;
-  return {
-    cost: getCost(await result.steps),
-    verdicts: sentences.map(
-      (_, i) =>
-        output.verdicts.find(({ row }) => row === i + 1) ?? {
-          accepted: false,
-          comment: "",
-        },
-    ),
-  };
+  return { verdict: await result.output, cost: getCost(await result.steps) };
 }
+
+type Models = { writer: string; proofreader?: string };
 
 export type LoginPassword = Draft & {
   /** As it is typed: without umlauts and spaces. */
@@ -331,38 +305,60 @@ export type LoginPassword = Draft & {
   readonly verdict?: Verdict;
 };
 
-/** One agent writes the sentences and another model can proofread them. */
-export async function createLoginPasswords(
+/** One agent writes the sentence and another model can proofread it. */
+async function createLoginPassword(
   words: DictionaryWord[],
-  count: number,
-  models: { writer: string; proofreader?: string },
+  models: Models,
   rules: LoginPasswordRules,
-  onProgress: OnProgress = () => {},
-): Promise<{ passwords: LoginPassword[]; cost: number }> {
-  const { drafts, cost } = await writeSentences(
+  onProgress: OnProgress,
+): Promise<{ password: LoginPassword; cost: number }> {
+  const { draft, cost } = await writeSentence(
     words,
-    count,
     models.writer,
     rules,
     onProgress,
   );
-  const passing = drafts.filter(({ problems }) => problems.length === 0);
   const proof =
-    models.proofreader && passing.length
-      ? await proofread(
-          passing.map(({ sentence }) => sentence),
-          models.proofreader,
-          onProgress,
-        )
-      : { verdicts: [], cost: 0 };
+    models.proofreader && draft.problems.length === 0
+      ? await proofread(draft.sentence, models.proofreader, onProgress)
+      : undefined;
   return {
-    cost: cost + proof.cost,
-    passwords: drafts.map((draft) => ({
+    cost: cost + (proof?.cost ?? 0),
+    password: {
       ...draft,
       password: toTypedPassword(draft.sentence, rules),
-      verdict: proof.verdicts[passing.indexOf(draft)],
-    })),
+      verdict: proof?.verdict,
+    },
   };
+}
+
+/** Each password has an agent of its own, so that they don't share words. */
+export async function createLoginPasswords(
+  count: number,
+  models: Models,
+  rules: LoginPasswordRules,
+  onProgress: (agent: number, progress: Progress) => void = () => {},
+): Promise<{ passwords: LoginPassword[]; cost: number }> {
+  const words = await readKotusWords();
+  const passwords: LoginPassword[] = [];
+  let cost = 0;
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: MAX_PARALLEL_AGENTS }, async () => {
+      while (next < count) {
+        const agent = next++;
+        const created = await createLoginPassword(
+          words,
+          models,
+          rules,
+          (progress) => onProgress(agent, progress),
+        );
+        passwords[agent] = created.password;
+        cost += created.cost;
+      }
+    }),
+  );
+  return { passwords, cost };
 }
 
 export function toTypedPassword(
